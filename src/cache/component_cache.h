@@ -33,6 +33,11 @@ public:
     return id;
   }
 
+  void release(CacheEntryID id) {
+    if (id && hasEntry(id))
+      entry(id).eraseComponentStackID();
+  }
+
   // compute the size in bytes of the component cache from scratch
   // the value is stored in bytes_memory_usage_
   unsigned long recompute_bytes_memory_usage();

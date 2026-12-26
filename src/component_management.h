@@ -58,8 +58,7 @@ public:
 
   void cleanRemainingComponentsOf(StackLevel<TProb>& top) {
     while (component_stack_.size() > top.remaining_components_ofs()) {
-      if (cache_.hasEntry(component_stack_.back()->id()))
-        cache_.entry(component_stack_.back()->id()).eraseComponentStackID();
+      cache_.release(component_stack_.back()->id());
       delete component_stack_.back();
       component_stack_.pop_back();
     }

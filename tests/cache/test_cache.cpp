@@ -95,13 +95,19 @@ struct Fixture {
   }
 };
 
-static void analyzerRoot(bool enabled) {
+static void analyzerStack(bool enabled) {
   SolverConfiguration config;
   config.maximum_cache_size_bytes = 256000000;
   config.perform_component_caching = enabled;
   DataAndStatistics<double> stats;
   LiteralIndexedVector<TriValue> values(6, X_TRI);
   LiteralIndexedVector<Literal> literals(6);
+  // Discover {1,2} before {3,4,5}. Sorting swaps their stack positions.
+  for (unsigned v : {1, 3, 4}) {
+    LiteralID a(v, true), b(v + 1, true);
+    literals[a].addBinLinkTo(b);
+    literals[b].addBinLinkTo(a);
+  }
   vector<LiteralID> pool{SENTINEL_LIT};
   vector<QType> types(6, EXISTENTIAL);
   ComponentAnalyzer<double> analyzer(config, stats, values);
@@ -110,6 +116,24 @@ static void analyzerRoot(bool enabled) {
   StackLevel<double> level(1, 0, 2);
   assert(analyzer.superComponentOf(level).id() == 1);
   assert(stats.num_cached_components_ == 1);
+  analyzer.recordRemainingCompsFor(level);
+  assert(analyzer.component_stack_size() == 4);
+  auto &small = analyzer.currentRemainingComponentOf(level);
+  assert(small.num_variables() == 2 && small.id() == (enabled ? 2 : 0));
+  level.nextUnprocessedComponent();
+  auto &large = analyzer.currentRemainingComponentOf(level);
+  assert(large.num_variables() == 3 && large.id() == (enabled ? 3 : 0));
+
+  analyzer.cacheModelCountOf(2, 5);
+  analyzer.cacheModelCountOf(3, 3);
+  analyzer.cleanRemainingComponentsOf(level);
+  assert(analyzer.component_stack_size() == 2);
+  assert(stats.num_cached_components_ == (enabled ? 3 : 1));
+
+  analyzer.recordRemainingCompsFor(level);
+  assert(stats.num_cache_hits_ == (enabled ? 2 : 0));
+  assert(analyzer.component_stack_size() == (enabled ? 2 : 4));
+  analyzer.cleanRemainingComponentsOf(level);
 }
 
 static void countLifetime() {
@@ -120,7 +144,7 @@ static void countLifetime() {
   mpz_class count = 42;
   assert(!f.count(a, count));  // pending entries are invisible
   f.cache.publishCount(id, 0);
-  f.cache.entry(id).eraseComponentStackID();
+  f.cache.release(id);
   assert(!f.count(b, count));
   assert(f.count(a, count) && count == 0);
   assert(f.stats.num_cache_look_ups_ == 2 && f.stats.num_cache_hits_ == 1);
@@ -148,7 +172,7 @@ static void invalidation() {
   auto c = component({1, 2}, {});
   auto child = f.child(c, parent);
   f.cache.publishCount(child, 7);
-  f.cache.entry(child).eraseComponentStackID();
+  f.cache.release(child);
   f.child(component({3, 4}, {}), parent);
   auto s = component({5, 6}, {});
   auto sibling = f.child(s);
@@ -171,7 +195,7 @@ static void eviction() {
   auto newer = f.child(c, older);
   f.cache.publishCount(newer, 3);
   for (auto id : {older, other, newer})
-    f.cache.entry(id).eraseComponentStackID();
+    f.cache.release(id);
 
   // Evict the two oldest entries while retaining the newer descendant.
   f.config.maximum_cache_size_bytes = f.cache.recompute_bytes_memory_usage();
@@ -187,8 +211,8 @@ int main() {
   countAcrossWords();
   packedKeys<double>();
   packedKeys<mpq_class>();
-  analyzerRoot(true);
-  analyzerRoot(false);
+  analyzerStack(true);
+  analyzerStack(false);
   countLifetime();
   probabilityLifetime<double>();
   probabilityLifetime<mpq_class>();
