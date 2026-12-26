@@ -29,7 +29,17 @@ Run from the repository root on Linux with Bash, Git, Make, GCC, GMP, Python 3, 
 )
 ```
 
-The [regression suite](../tests/cache/test_solver.py) currently makes 12 solver runs. It checks two #SAT counts, a fair-coin SSAT probability and a quantified tree probability. Each case runs with caching enabled and with `-noCC`. Both SSAT cases cover `double` and `-mp`. Reuse fixtures must hit with caching enabled and all disabled runs must report zero hits. The identical-residual fixture checks the count independently of whether the selected scheme merges the keys.
+The [regression suite](../tests/cache/test_solver.py) makes 28 solver runs. Twenty use tracked files directly from [benchmarks/SharpSSAT-dual](../benchmarks/SharpSSAT-dual). Each benchmark runs with `-s -u` in all four combinations of cache enabled or `-noCC` and `double` or `-mp`. Run just these cases with `python3 tests/cache/test_solver.py CacheTests.test_benchmarks > benchmarks.csv`.
+
+| Benchmark | What it exercises |
+| --- | --- |
+| `Tree/tree-exa10-10.sdimacs` | Quantified probability with an independently derived answer |
+| `Counter/cnt02e.sdimacs` | Zero probability and a search with no packed cache hits |
+| `sand-castle/SC-10.sdimacs` | Frequent reuse with nonuniform probabilities |
+| `stracomp/x10.4.sdimacs` | A larger population of stored components |
+| `game/breakthrough-rand/breakthrough-rand_2x5_h2.sdimacs` | A stochastic game with alternating quantifiers |
+
+The last four expected probabilities come from the pre-refactor solver with `-s -u -mp -noCC`. The other eight runs use small generated formulas with known counts or probabilities, including the identical-residual example. Reuse cases must hit with caching enabled. All disabled runs must report zero hits.
 
 Each CSV row identifies the input and flags and records elapsed wall time in milliseconds, the process peak resident set in KiB and cache hits. The runner uses a monotonic clock around the command, so `wall_ms` includes process startup, shutdown and measurement overhead. Peak RSS includes the whole solver. The `-cs 256` option sets a cache budget. A missing measurement, timeout, crash or wrong answer fails the suite. Keep the raw rows with the revision and compiler settings. These short runs catch correctness failures and provide measurements. Use repeated runs on larger inputs for performance decisions.
 

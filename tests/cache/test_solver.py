@@ -105,11 +105,23 @@ class CacheTests(unittest.TestCase):
         self.check_probability("triples.sdimacs", Fraction(MODELS, 256), formula=coins)
 
     def test_benchmarks(self):
+        clau = BENCHMARKS / "ClauSSat-mod"
         # In the tree, the existential variables can satisfy all earlier pairs.
         # Universal 18 and 20 require 15 != 17 and 17 != 19, giving p(1-p).
         p = Fraction("0.634")
-        tree = BENCHMARKS / "ClauSSat-mod/Tree/tree-exa10-10.sdimacs"
-        self.check_probability(tree, p * (1 - p), "-u")
+        self.check_probability(clau / "Tree/tree-exa10-10.sdimacs", p * (1 - p), "-u")
+
+        # Regression values from the pre-refactor solver with -s -u -mp -noCC.
+        # Counter returns zero probability with no hits in the packed cache.
+        self.check_probability(clau / "Counter/cnt02e.sdimacs", 0, "-u", expect_hits=False)
+        self.check_probability(
+            clau / "sand-castle/SC-10.sdimacs", Fraction(247466715168631, 256000000000000), "-u"
+        )
+        self.check_probability(clau / "stracomp/x10.4.sdimacs", Fraction(831, 1024), "-u")
+        self.check_probability(
+            BENCHMARKS / "game/breakthrough-rand/breakthrough-rand_2x5_h2.sdimacs",
+            Fraction("0.3333333333333334"), "-u",
+        )
 
 
 if __name__ == "__main__":
