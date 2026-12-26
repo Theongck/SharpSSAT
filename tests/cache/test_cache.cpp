@@ -67,10 +67,9 @@ struct Fixture {
 
   Fixture() {
     config.maximum_cache_size_bytes = 256000000;
-    cache.init();
-    CachedComponent<TProb>::adjustPackSize(8, 0);
+    cache.init(8, 0);
     auto root = component({1, 2, 3, 4, 5, 6, 7, 8}, {});
-    auto id = cache.createEntryFor(root, 1);
+    auto id = cache.createRoot(root);
     assert(id == 1 && !cache.entry(id).deletable());
   }
 
@@ -95,6 +94,23 @@ struct Fixture {
     return hit;
   }
 };
+
+static void analyzerRoot(bool enabled) {
+  SolverConfiguration config;
+  config.maximum_cache_size_bytes = 256000000;
+  config.perform_component_caching = enabled;
+  DataAndStatistics<double> stats;
+  LiteralIndexedVector<TriValue> values(6, X_TRI);
+  LiteralIndexedVector<Literal> literals(6);
+  vector<LiteralID> pool{SENTINEL_LIT};
+  vector<QType> types(6, EXISTENTIAL);
+  ComponentAnalyzer<double> analyzer(config, stats, values);
+  analyzer.initialize(literals, pool, types);
+
+  StackLevel<double> level(1, 0, 2);
+  assert(analyzer.superComponentOf(level).id() == 1);
+  assert(stats.num_cached_components_ == 1);
+}
 
 static void countLifetime() {
   Fixture<double> f;
@@ -171,6 +187,8 @@ int main() {
   countAcrossWords();
   packedKeys<double>();
   packedKeys<mpq_class>();
+  analyzerRoot(true);
+  analyzerRoot(false);
   countLifetime();
   probabilityLifetime<double>();
   probabilityLifetime<mpq_class>();

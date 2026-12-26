@@ -16,7 +16,6 @@ template <typename TProb>
 void ComponentAnalyzer<TProb>::initialize(LiteralIndexedVector<Literal> & literals,
 		vector<LiteralID> &lit_pool, vector<QType>& var_type) {
 
-	cache_.init();
 	max_variable_id_ = literals.end_lit().var() - 1;
 	var2Q_ = var_type;
 
@@ -111,7 +110,7 @@ void ComponentAnalyzer<TProb>::initialize(LiteralIndexedVector<Literal> & litera
 	}
 
 	// BEGIN CACHE INIT
-	CachedComponent<TProb>::adjustPackSize(max_variable_id_, max_clause_id_);
+	cache_.init(max_variable_id_, max_clause_id_);
 	initializeComponentStack();
 }
 
@@ -416,10 +415,8 @@ void ComponentAnalyzer<TProb>::initializeComponentStack() {
 	assert(component_stack_.size() == 2);
 	component_stack_.back()->createAsDummyComponent(max_variable_id_,
 			max_clause_id_, literal_values_);
-	CacheEntryID id = cache_.createEntryFor(*component_stack_.back(),
-			component_stack_.size() - 1);
-	component_stack_.back()->set_id(id);
-	assert(id == 1);
+	Component &root = *component_stack_.back();
+	root.set_id(cache_.createRoot(root));
 }
 
 template <typename TProb>

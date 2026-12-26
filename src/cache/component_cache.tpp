@@ -120,7 +120,8 @@ ComponentCache<TProb>::ComponentCache(SolverConfiguration &conf,
 }
 
 template <typename TProb>
-void ComponentCache<TProb>::init() {
+void ComponentCache<TProb>::init(unsigned max_variable_id, unsigned max_clause_id) {
+	CachedComponent<TProb>::adjustPackSize(max_variable_id, max_clause_id);
 	table_.clear();
 	entry_base_.clear();
 	entry_base_.reserve(2000000);
@@ -152,7 +153,7 @@ void ComponentCache<TProb>::init() {
 }
 
 template <typename TProb>
-CacheEntryID ComponentCache<TProb>::createEntryFor(Component &comp,
+CacheEntryID ComponentCache<TProb>::createEntryFor(const Component &comp,
 		unsigned stack_id) {
 	my_time_++;
 	CacheEntryID id;

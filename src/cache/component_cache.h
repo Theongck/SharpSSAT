@@ -24,7 +24,14 @@ template <typename TProb>
 class ComponentCache {
 public:
 
-  void init();
+  void init(unsigned max_variable_id, unsigned max_clause_id);
+
+  CacheEntryID createRoot(const Component &root) {
+    assert(entry_base_.size() == 1);
+    CacheEntryID id = createEntryFor(root, 1);
+    assert(id == 1 && !entry(id).deletable());
+    return id;
+  }
 
   // compute the size in bytes of the component cache from scratch
   // the value is stored in bytes_memory_usage_
@@ -79,7 +86,7 @@ public:
   // returns the id of the entry created
   // stores in the entry the position of
   // comp which is a part of the component stack
-  CacheEntryID createEntryFor(Component &comp, unsigned stack_id);
+  CacheEntryID createEntryFor(const Component &comp, unsigned stack_id);
 
   // unchecked erase of an entry from entry_base_
   void eraseEntry(CacheEntryID id) {

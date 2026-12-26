@@ -242,7 +242,7 @@ public:
   DifferencePackedComponent() {
   }
 
-  DifferencePackedComponent(Component &rComp) {
+  DifferencePackedComponent(const Component &rComp) {
 
     unsigned max_var_diff = 0;
     unsigned hashkey_vars = *rComp.varsBegin();
