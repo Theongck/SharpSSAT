@@ -1,4 +1,4 @@
-#include "component_types.h"
+#include "component_management.h"
 
 #include <cassert>
 #include <initializer_list>
@@ -59,9 +59,121 @@ static void packedKeys() {
   assert(!x.equals(boundary));
 }
 
+template <typename TProb>
+struct Fixture {
+  SolverConfiguration config;
+  DataAndStatistics<TProb> stats;
+  ComponentCache<TProb> cache{config, stats};
+
+  Fixture() {
+    config.maximum_cache_size_bytes = 256000000;
+    cache.init();
+    CachedComponent<TProb>::adjustPackSize(8, 0);
+    auto root = component({1, 2, 3, 4, 5, 6, 7, 8}, {});
+    auto id = cache.createEntryFor(root, 1);
+    assert(id == 1 && !cache.entry(id).deletable());
+  }
+
+  CacheEntryID child(Component c, CacheEntryID parent = 1) {
+    auto id = cache.createEntryFor(c, 2);
+    cache.entry(id).set_father(parent);
+    cache.add_descendant(parent, id);
+    return id;
+  }
+
+  bool count(Component c, mpz_class& value) {
+    c.set_id(cache.createEntryFor(c, 2));
+    bool hit = cache.requestValueOf(c, value);
+    cache.eraseEntry(c.id());
+    return hit;
+  }
+
+  bool probability(Component c, TProb& value, Node*& node) {
+    c.set_id(cache.createEntryFor(c, 2));
+    bool hit = cache.requestProbOf(c, value, node);
+    cache.eraseEntry(c.id());
+    return hit;
+  }
+};
+
+static void countLifetime() {
+  Fixture<double> f;
+  auto a = component({1, 6}, {});
+  auto b = component({2, 3}, {});  // same hash as a
+  auto id = f.child(a);
+  mpz_class count = 42;
+  assert(!f.count(a, count));  // pending entries are invisible
+  f.cache.storeValueOf(id, 0);
+  f.cache.entry(id).eraseComponentStackID();
+  assert(!f.count(b, count));
+  assert(f.count(a, count) && count == 0);
+  assert(f.stats.num_cache_look_ups_ == 2 && f.stats.num_cache_hits_ == 1);
+  assert(f.stats.num_cached_components_ == 2);
+}
+
+template <typename TProb>
+static void probabilityLifetime() {
+  Node trace;
+  Fixture<TProb> f;
+  auto c = component({4, 5}, {});
+  auto id = f.child(c);
+  TProb value = 1;
+  Node* node = &trace;
+  assert(!f.probability(c, value, node) && node == nullptr);
+  f.cache.storeProbOf(id, 0, &trace);
+  assert(f.probability(c, value, node) && value == 0 && node == &trace);
+  f.cache.cleanPollutionsInvolving(id);
+  assert(!f.probability(c, value, node) && node == nullptr);
+}
+
+static void invalidation() {
+  Fixture<double> f;
+  auto parent = f.child(component({1, 2, 3, 4}, {}));
+  auto c = component({1, 2}, {});
+  auto child = f.child(c, parent);
+  f.cache.storeValueOf(child, 7);
+  f.cache.entry(child).eraseComponentStackID();
+  f.child(component({3, 4}, {}), parent);
+  auto s = component({5, 6}, {});
+  auto sibling = f.child(s);
+  f.cache.storeValueOf(sibling, 11);
+  f.cache.cleanPollutionsInvolving(parent);
+  assert(f.stats.num_cached_components_ == 2);
+  assert(f.child(component({7, 8}, {})) == parent);  // reuse the erased slot
+  mpz_class count;
+  assert(!f.count(c, count));
+  assert(f.count(s, count) && count == 11);
+}
+
+static void eviction() {
+  Fixture<double> f;
+  auto older = f.child(component({1, 2, 3}, {}));
+  f.cache.storeValueOf(older, 1);
+  auto other = f.child(component({4, 5}, {}));
+  f.cache.storeValueOf(other, 2);
+  auto c = component({1, 2}, {});
+  auto newer = f.child(c, older);
+  f.cache.storeValueOf(newer, 3);
+  for (auto id : {older, other, newer})
+    f.cache.entry(id).eraseComponentStackID();
+
+  // Evict the two oldest entries while retaining the newer descendant.
+  f.config.maximum_cache_size_bytes = f.cache.recompute_bytes_memory_usage();
+  mpz_class count;
+  assert(f.count(c, count) && count == 3);
+  f.config.maximum_cache_size_bytes = 256000000;
+  assert(!f.count(component({1, 2, 3}, {}), count));
+  assert(f.cache.entry(newer).father() == 1);
+}
+
 int main() {
   consecutiveIds();
   countAcrossWords();
   packedKeys<double>();
   packedKeys<mpq_class>();
+  countLifetime();
+  probabilityLifetime<double>();
+  probabilityLifetime<mpq_class>();
+  invalidation();
+  eviction();
 }
