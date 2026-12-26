@@ -103,7 +103,7 @@ static void countLifetime() {
   auto id = f.child(a);
   mpz_class count = 42;
   assert(!f.count(a, count));  // pending entries are invisible
-  f.cache.storeValueOf(id, 0);
+  f.cache.publishCount(id, 0);
   f.cache.entry(id).eraseComponentStackID();
   assert(!f.count(b, count));
   assert(f.count(a, count) && count == 0);
@@ -120,7 +120,7 @@ static void probabilityLifetime() {
   TProb value = 1;
   Node* node = &trace;
   assert(!f.probability(c, value, node) && node == nullptr);
-  f.cache.storeProbOf(id, 0, &trace);
+  f.cache.publishProb(id, 0, &trace);
   assert(f.probability(c, value, node) && value == 0 && node == &trace);
   f.cache.cleanPollutionsInvolving(id);
   assert(!f.probability(c, value, node) && node == nullptr);
@@ -131,12 +131,12 @@ static void invalidation() {
   auto parent = f.child(component({1, 2, 3, 4}, {}));
   auto c = component({1, 2}, {});
   auto child = f.child(c, parent);
-  f.cache.storeValueOf(child, 7);
+  f.cache.publishCount(child, 7);
   f.cache.entry(child).eraseComponentStackID();
   f.child(component({3, 4}, {}), parent);
   auto s = component({5, 6}, {});
   auto sibling = f.child(s);
-  f.cache.storeValueOf(sibling, 11);
+  f.cache.publishCount(sibling, 11);
   f.cache.cleanPollutionsInvolving(parent);
   assert(f.stats.num_cached_components_ == 2);
   assert(f.child(component({7, 8}, {})) == parent);  // reuse the erased slot
@@ -148,12 +148,12 @@ static void invalidation() {
 static void eviction() {
   Fixture<double> f;
   auto older = f.child(component({1, 2, 3}, {}));
-  f.cache.storeValueOf(older, 1);
+  f.cache.publishCount(older, 1);
   auto other = f.child(component({4, 5}, {}));
-  f.cache.storeValueOf(other, 2);
+  f.cache.publishCount(other, 2);
   auto c = component({1, 2}, {});
   auto newer = f.child(c, older);
-  f.cache.storeValueOf(newer, 3);
+  f.cache.publishCount(newer, 3);
   for (auto id : {older, other, newer})
     f.cache.entry(id).eraseComponentStackID();
 

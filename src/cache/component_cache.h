@@ -93,8 +93,8 @@ public:
 
 
   // store the number in model_count as the model count of CacheEntryID id
-  inline void storeValueOf(CacheEntryID id, const mpz_class &model_count);
-  inline void storeProbOf(CacheEntryID id, const TProb& prob, Node* n);
+  inline void publishCount(CacheEntryID id, const mpz_class &model_count);
+  inline void publishProb(CacheEntryID id, const TProb& prob, Node* n);
 
   // check if the cache contains the modelcount of comp
   // if so, return true and out_model_count contains that model count

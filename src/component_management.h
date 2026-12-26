@@ -38,12 +38,12 @@ public:
 
   void cacheModelCountOf(unsigned stack_comp_id, const mpz_class &value) {
     if (config_.perform_component_caching)
-      cache_.storeValueOf(component_stack_[stack_comp_id]->id(), value);
+      cache_.publishCount(component_stack_[stack_comp_id]->id(), value);
   }
 
   void cacheSatProbOf(unsigned stack_comp_id, const TProb& prob, Node* n) {
     if (config_.perform_component_caching) {
-      cache_.storeProbOf(component_stack_[stack_comp_id]->id(), prob, n);
+      cache_.publishProb(component_stack_[stack_comp_id]->id(), prob, n);
     }
   }
 

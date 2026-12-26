@@ -84,7 +84,7 @@ void ComponentCache<TProb>::removeFromDescendantsTree(CacheEntryID id) {
 }
 
 template <typename TProb>
-void ComponentCache<TProb>::storeValueOf(CacheEntryID id, const mpz_class &model_count) {
+void ComponentCache<TProb>::publishCount(CacheEntryID id, const mpz_class &model_count) {
   CacheBucket &bucket = at(clip(entry(id).hashkey()));
   // when storing the new model count the size of the model count
   // and hence that of the component will change
@@ -99,7 +99,7 @@ void ComponentCache<TProb>::storeValueOf(CacheEntryID id, const mpz_class &model
 
 // FIXME for ssat
 template <typename TProb>
-void ComponentCache<TProb>::storeProbOf(CacheEntryID id, const TProb& prob, Node* n) {
+void ComponentCache<TProb>::publishProb(CacheEntryID id, const TProb& prob, Node* n) {
   CacheBucket &bucket = at(clip(entry(id).hashkey()));
   // when storing the new model count the size of the model count
   // and hence that of the component will change
