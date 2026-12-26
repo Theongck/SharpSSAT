@@ -279,7 +279,7 @@ bool Solver<TProb>::solve(const string& file_name) {
       this->statistics_.num_long_conflict_clauses_ =
           this->num_conflict_clauses();
       this->statistics_.cache_bytes_memory_usage_ =
-          component_analyzer_.cache().recompute_bytes_memory_usage();
+          component_analyzer_.recomputeCacheBytes();
     }
   } else {
     this->statistics_.exit_state_ = SUCCESS;
@@ -1176,7 +1176,7 @@ void Solver<TProb>::printOnlineStats() {
        << this->unit_clauses_.size() << endl
        << endl;
 
-  cout << "cache size " << component_analyzer_.cache().used_memory_MB() << "MB"
+  cout << "cache size " << component_analyzer_.cacheSizeMB() << "MB"
        << endl;
   cout << "components (stored / hits) \t\t"
        << this->statistics_.cached_component_count() << "/"

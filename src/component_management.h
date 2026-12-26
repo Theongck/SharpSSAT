@@ -123,8 +123,12 @@ public:
   void initialize(LiteralIndexedVector<Literal> & literals,
       vector<LiteralID> &lit_pool, vector<QType>& var_type );
 
-  ComponentCache<TProb> &cache() {
-    return cache_;
+  unsigned long recomputeCacheBytes() {
+    return cache_.recompute_bytes_memory_usage();
+  }
+
+  unsigned long cacheSizeMB() {
+    return cache_.used_memory_MB();
   }
 
   void removeAllCachePollutionsOf(StackLevel<TProb>& top);
