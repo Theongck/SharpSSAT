@@ -33,7 +33,35 @@ static void countAcrossWords() {
   assert(key.num_variables() == 2);
 }
 
+template <typename TProb>
+static void packedKeys() {
+  using Key = PackedComponent<TProb>;
+  Key::adjustPackSize(255, 255);
+  // A variable-only header uses 9 + 8 + 5 + 8 = 30 bits.
+  auto exact = component({1, 4}, {});
+  auto wide = component({1, 6}, {});
+  auto narrow = component({2, 3}, {});
+  Key boundary(exact), a(wide), b(narrow), copy(wide);
+  assert(boundary.data_size() == 1);
+  assert(a.data_size() == 2);
+  assert(b.data_size() == 1);
+  assert(a.equals(copy));
+  // The rolling hash is 3 * first + second for both pairs.
+  assert(a.hashkey() == b.hashkey());
+  assert(!a.equals(b) && !b.equals(a));
+
+  auto left = component({1, 4}, {1, 6});
+  auto right = component({1, 4}, {2, 3});
+  Key x(left), y(right);
+  assert(x.hashkey() == y.hashkey());
+  assert(x.data_size() == y.data_size());
+  assert(!x.equals(y) && !y.equals(x));
+  assert(!x.equals(boundary));
+}
+
 int main() {
   consecutiveIds();
   countAcrossWords();
+  packedKeys<double>();
+  packedKeys<mpq_class>();
 }
