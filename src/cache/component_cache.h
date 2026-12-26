@@ -114,9 +114,9 @@ public:
   inline void publishCount(CacheEntryID id, const mpz_class &model_count);
   inline void publishProb(CacheEntryID id, const TProb& prob, Node* n);
 
-  // check if the cache contains the modelcount of comp
-  // if so, return true and out_model_count contains that model count
-  bool requestValueOf(Component &comp, mpz_class &out_model_count);
+  // A miss returns a pinned child. A hit copies the result and clears pending.
+  bool probeCount(const Component &comp, CacheEntryID parent,
+                  CacheEntryID &pending, mpz_class &count);
   bool requestProbOf(Component &comp, TProb &out_prob, Node*& n);
 
   bool deleteEntries();

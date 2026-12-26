@@ -73,17 +73,20 @@ struct Fixture {
     assert(id == 1 && !cache.entry(id).deletable());
   }
 
-  CacheEntryID child(Component c, CacheEntryID parent = 1) {
-    auto id = cache.createEntryFor(c, 2);
-    cache.entry(id).set_father(parent);
-    cache.add_descendant(parent, id);
-    return id;
+  CacheEntryID child(const Component &c, CacheEntryID parent = 1) {
+    CacheEntryID pending = 0;
+    mpz_class count;
+    bool hit = cache.probeCount(c, parent, pending, count);
+    assert(!hit && pending != 0);
+    return pending;
   }
 
-  bool count(Component c, mpz_class& value) {
-    c.set_id(cache.createEntryFor(c, 2));
-    bool hit = cache.requestValueOf(c, value);
-    cache.eraseEntry(c.id());
+  bool count(const Component &c, mpz_class &value) {
+    CacheEntryID pending = 1;
+    bool hit = cache.probeCount(c, 1, pending, value);
+    assert(hit == (pending == 0));
+    if (!hit)
+      cache.invalidateSubtree(pending);
     return hit;
   }
 

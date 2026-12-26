@@ -185,45 +185,36 @@ bool ComponentAnalyzer<TProb>::recordRemainingCompsFor(StackLevel<TProb> &top) {
 				// END store variables in resComp
 				/////////////////////////////////////////////////
 				if (config_.perform_component_caching) {
-					CacheEntryID id = cache_.createEntryFor(
-							*component_stack_.back(),
-							component_stack_.size() - 1);
-					if (id != 0) {
-						component_stack_.back()->set_id(id);
-						// set up the father
+					Component &comp = *component_stack_.back();
+					if (config_.ssat_solving) {
+						CacheEntryID id = cache_.createEntryFor(comp, component_stack_.size() - 1);
+						comp.set_id(id);
 						assert(cache_.hasEntry(id));
 						assert(cache_.hasEntry(super_comp.id()));
-						// FIXME for ssat
-						if(config_.ssat_solving){
-							if (cache_.requestProbOf(*component_stack_.back(),
-								tmp_sat_prob, node)) {
-								
-								top.includeSatProb(tmp_sat_prob);
-								if(config_.strategy_generation || config_.compile_DNNF || config_.certificate_generation){
-									assert(node);
-									assert(top.getNode()!=node);
-									top.getNode()->addDescendant(node);
-								}
-								cache_.eraseEntry(id);
-								delete component_stack_.back();
-								component_stack_.pop_back();
+						if (cache_.requestProbOf(*component_stack_.back(),
+							tmp_sat_prob, node)) {
+							top.includeSatProb(tmp_sat_prob);
+							if(config_.strategy_generation || config_.compile_DNNF || config_.certificate_generation){
+								assert(node);
+								assert(top.getNode()!=node);
+								top.getNode()->addDescendant(node);
 							}
-							else {
-								cache_.entry(id).set_father(super_comp.id());
-								cache_.add_descendant(super_comp.id(), id);
-							}
+							cache_.eraseEntry(id);
+							delete component_stack_.back();
+							component_stack_.pop_back();
 						}
-						else{
-							if (cache_.requestValueOf(*component_stack_.back(),
-								tmp_model_count)) {
-								top.includeSolution(tmp_model_count);
-								cache_.eraseEntry(id);
-								delete component_stack_.back();
-								component_stack_.pop_back();
-							} else {
-								cache_.entry(id).set_father(super_comp.id());
-								cache_.add_descendant(super_comp.id(), id);
-							}
+						else {
+							cache_.entry(id).set_father(super_comp.id());
+							cache_.add_descendant(super_comp.id(), id);
+						}
+					} else {
+						CacheEntryID pending;
+						if (cache_.probeCount(comp, super_comp.id(), pending, tmp_model_count)) {
+							top.includeSolution(tmp_model_count);
+							delete component_stack_.back();
+							component_stack_.pop_back();
+						} else {
+							comp.set_id(pending);
 						}
 					}
 				}

@@ -271,28 +271,30 @@ bool ComponentCache<TProb>::requestProbOf(Component &comp, TProb& prob, Node*& n
 }
 
 template <typename TProb>
-bool ComponentCache<TProb>::requestValueOf(Component &comp, mpz_class &rn) {
-	CachedComponent<TProb>& packedcomp = entry(comp.id());
-
-	unsigned int v = clip(packedcomp.hashkey());
-	if (!isBucketAt(v))
-		return false;
-
-	CachedComponent<TProb>* pcomp;
-	statistics_.num_cache_look_ups_++;
-
-	for (auto it = table_[v]->begin(); it != table_[v]->end(); it++) {
-		pcomp = &entry(*it);
-		if (packedcomp.hashkey() == pcomp->hashkey()
-				&& pcomp->equals(packedcomp)) {
-			statistics_.num_cache_hits_++;
-			statistics_.sum_cache_hit_sizes_ += pcomp->num_variables();
-			rn = pcomp->model_count();
-			//pComp->set_creation_time(my_time_);
-			return true;
-		}
-	}
-	return false;
+bool ComponentCache<TProb>::probeCount(const Component &comp, CacheEntryID parent,
+                                       CacheEntryID &pending, mpz_class &count) {
+  assert(hasEntry(parent));
+  // Only the nonzero pin matters. Component sorting can change stack positions.
+  pending = createEntryFor(comp, 1);
+  auto &packedcomp = entry(pending);
+  unsigned v = clip(packedcomp.hashkey());
+  if (isBucketAt(v)) {
+    statistics_.num_cache_look_ups_++;
+    for (auto it = table_[v]->begin(); it != table_[v]->end(); ++it) {
+      auto &stored = entry(*it);
+      if (packedcomp.hashkey() == stored.hashkey() && stored.equals(packedcomp)) {
+        statistics_.num_cache_hits_++;
+        statistics_.sum_cache_hit_sizes_ += stored.num_variables();
+        count = stored.model_count();
+        eraseEntry(pending);
+        pending = 0;
+        return true;
+      }
+    }
+  }
+  packedcomp.set_father(parent);
+  add_descendant(parent, pending);
+  return false;
 }
 
 template <typename TProb>
