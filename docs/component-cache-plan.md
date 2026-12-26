@@ -24,7 +24,7 @@ Run from the repository root on Linux with Bash, Git, Make, GCC, GMP, Python 3, 
   git archive "$rev" | tar -x -C "$run"
   cd "$run"
   make -j4 all
-  python3 tests/cache/test_solver.py -v > "$rev.csv"
+  make -s test > "$rev.csv"
   printf 'Results in %s/%s.csv\n' "$run" "$rev"
 )
 ```

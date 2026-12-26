@@ -52,7 +52,7 @@ SharpSSAT: $(OBJS)
 
 # Other Targets
 clean:
-	-$(RM) $(OBJS)$(CPP_DEPS) SharpSSAT
+	-$(RM) $(OBJS)$(CPP_DEPS) SharpSSAT tests/cache/test_cache.out
 	-@echo ' '
 
 .PHONY: all clean dependents
@@ -62,3 +62,9 @@ ifneq ($(strip $(CPP_DEPS)),)
 -include $(CPP_DEPS)
 endif
 endif
+
+.PHONY: test
+test: SharpSSAT
+	g++ -std=c++20 -O2 -Isrc tests/cache/test_cache.cpp $(filter-out main.o,$(OBJS)) $(LIBS) -o tests/cache/test_cache.out
+	./tests/cache/test_cache.out >&2
+	python3 tests/cache/test_solver.py -v

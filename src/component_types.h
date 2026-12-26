@@ -9,6 +9,7 @@
 #define COMPONENT_TYPES_H_
 
 #include <assert.h>
+#include <bit>
 #include <vector>
 #include <math.h>
 
@@ -403,8 +404,8 @@ public:
     this->hashkey_ = hashkey_vars + ((unsigned) hashkey_clauses << 11) + ((unsigned) hashkey_clauses >> 23);
 
     //VERIFIED the definition of bits_per_var_diff and bits_per_clause_diff
-    unsigned bits_per_var_diff = log2(max_var_diff) + 1;
-    unsigned bits_per_clause_diff = log2(max_clause_diff) + 1;
+    unsigned bits_per_var_diff = std::bit_width(max_var_diff);
+    unsigned bits_per_clause_diff = std::bit_width(max_clause_diff);
 
     assert(bits_per_var_diff <= 31);
     assert(bits_per_clause_diff <= 31);
