@@ -16,7 +16,7 @@ from xml.etree import ElementTree
 
 
 ROOT = Path(__file__).resolve().parents[2]
-TREE = ROOT / "benchmarks/SharpSSAT-dual/ClauSSat-mod/Tree/tree-exa10-10.sdimacs"
+BENCHMARKS = Path("benchmarks/SharpSSAT-dual")
 
 # Each consecutive triple must contain a true variable. Enumerate all 256
 # assignments independently of the solver for both counting and fair coins.
@@ -33,12 +33,16 @@ class CacheTests(unittest.TestCase):
         cls.metrics = csv.writer(sys.stdout, lineterminator="\n")
         cls.metrics.writerow(["input", "flags", "solver_ms", "peak_rss_kib", "cache_hits"])
 
-    def solve(self, name, formula, *flags, expect_hits=True):
+    def solve(self, name, *flags, formula=None, expect_hits=True):
         # The solver appends model counts to data.out in its working directory.
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
-            instance = work / name
-            instance.write_text(formula)
+            if formula is None:
+                instance = ROOT / name
+                self.assertTrue(instance.is_file(), f"Missing benchmark: {instance}")
+            else:
+                instance = work / name
+                instance.write_text(formula)
             options = ("-cs", "256", *flags)
             # Bound the entire process group, including the solver under time.
             run = subprocess.run(
@@ -73,7 +77,7 @@ class CacheTests(unittest.TestCase):
     def test_count(self):
         for flags in ((), ("-noCC",)):
             with self.subTest(flags=flags):
-                count = self.solve("triples.cnf", "p cnf 8 6\n" + TRIPLES, *flags)
+                count = self.solve("triples.cnf", *flags, formula="p cnf 8 6\n" + TRIPLES)
                 self.assertEqual(count, MODELS)
 
     def test_identical_residuals_from_different_clauses(self):
@@ -81,29 +85,31 @@ class CacheTests(unittest.TestCase):
         formula = "p cnf 3 2\n1 2 3 0\n-1 2 3 0\n"
         for flags in ((), ("-noCC",)):
             with self.subTest(flags=flags):
-                count = self.solve("residuals.cnf", formula, *flags, expect_hits=False)
+                count = self.solve("residuals.cnf", *flags, formula=formula, expect_hits=False)
                 self.assertEqual(count, 6)
+
+    def check_probability(self, name, expected, *mode, formula=None, expect_hits=True):
+        for cache in ((), ("-noCC",)):
+            for numeric in ((), ("-mp",)):
+                flags = ("-s",) + mode + cache + numeric
+                with self.subTest(instance=str(name), flags=flags):
+                    actual = self.solve(name, *flags, formula=formula, expect_hits=expect_hits)
+                    if numeric:
+                        self.assertEqual(actual, expected)
+                    else:
+                        # SharpSSAT prints seven significant digits.
+                        self.assertAlmostEqual(actual, expected, delta=Fraction("5e-8"))
 
     def test_probability(self):
         coins = "p cnf 8 6\nr 0.5 1 2 3 4 5 6 7 8 0\n" + TRIPLES
+        self.check_probability("triples.sdimacs", Fraction(MODELS, 256), formula=coins)
+
+    def test_benchmarks(self):
         # In the tree, the existential variables can satisfy all earlier pairs.
         # Universal 18 and 20 require 15 != 17 and 17 != 19, giving p(1-p).
         p = Fraction("0.634")
-        cases = [
-            ("triples.sdimacs", ("-s",), coins, Fraction(MODELS, 256)),
-            (TREE.name, ("-s", "-u"), TREE.read_text(), p * (1 - p)),
-        ]
-        for name, mode, formula, expected in cases:
-            for cache in ((), ("-noCC",)):
-                for numeric in ((), ("-mp",)):
-                    flags = mode + cache + numeric
-                    with self.subTest(flags=flags):
-                        actual = self.solve(name, formula, *flags)
-                        if numeric:
-                            self.assertEqual(actual, expected)
-                        else:
-                            # SharpSSAT prints seven significant digits.
-                            self.assertAlmostEqual(actual, expected, delta=Fraction("5e-8"))
+        tree = BENCHMARKS / "ClauSSat-mod/Tree/tree-exa10-10.sdimacs"
+        self.check_probability(tree, p * (1 - p), "-u")
 
 
 if __name__ == "__main__":
