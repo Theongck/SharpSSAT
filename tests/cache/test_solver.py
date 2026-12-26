@@ -1,7 +1,12 @@
-"""Run with python3 tests/cache/test_solver.py after building SharpSSAT."""
+"""Run with python3 tests/cache/test_solver.py > runs.csv after building SharpSSAT.
 
+Uses GNU time and timeout on Linux. Test diagnostics go to stderr.
+"""
+
+import csv
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 from fractions import Fraction
@@ -23,20 +28,36 @@ MODELS = sum(
 
 
 class CacheTests(unittest.TestCase):
-    def solve(self, formula, *flags, expect_hits=True):
+    @classmethod
+    def setUpClass(cls):
+        cls.metrics = csv.writer(sys.stdout, lineterminator="\n")
+        cls.metrics.writerow(["input", "flags", "solver_ms", "peak_rss_kib", "cache_hits"])
+
+    def solve(self, name, formula, *flags, expect_hits=True):
         # The solver appends model counts to data.out in its working directory.
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
-            instance = work / ("case.sdimacs" if "-s" in flags else "case.cnf")
+            instance = work / name
             instance.write_text(formula)
+            options = ("-cs", "256", *flags)
+            # Bound the entire process group, including the solver under time.
             run = subprocess.run(
-                [ROOT / "SharpSSAT", "-cs", "256", *flags, instance],
-                cwd=work, capture_output=True, text=True, timeout=15,
+                ["timeout", "-k", "1s", "15s", "/usr/bin/time", "-f", "%M", "-o", "rss",
+                 ROOT / "SharpSSAT", *options, instance],
+                cwd=work, capture_output=True, text=True,
             )
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             stats = re.search(r"cache \(stores / hits\)\s+\d+/(\d+)", run.stdout)
             self.assertIsNotNone(stats, run.stdout)
             hits = int(stats[1])
+            # GNU time rounds elapsed time to 10 ms. Use SharpSSAT's finer timer.
+            timing = re.search(r"^time: (\S+)s$", run.stdout, re.MULTILINE)
+            self.assertIsNotNone(timing, run.stdout)
+            solver_ms = float(timing[1]) * 1000
+            peak_rss = int((work / "rss").read_text())
+            self.assertGreaterEqual(solver_ms, 0)
+            self.assertGreater(peak_rss, 0)
+            self.metrics.writerow([name, " ".join(options), f"{solver_ms:.3f}", peak_rss, hits])
             if "-noCC" in flags:
                 self.assertEqual(hits, 0)
             elif expect_hits:
@@ -52,14 +73,16 @@ class CacheTests(unittest.TestCase):
     def test_count(self):
         for flags in ((), ("-noCC",)):
             with self.subTest(flags=flags):
-                self.assertEqual(self.solve("p cnf 8 6\n" + TRIPLES, *flags), MODELS)
+                count = self.solve("triples.cnf", "p cnf 8 6\n" + TRIPLES, *flags)
+                self.assertEqual(count, MODELS)
 
     def test_identical_residuals_from_different_clauses(self):
         # Both assignments to x1 leave (x2 or x3). Packed IDs can differ.
         formula = "p cnf 3 2\n1 2 3 0\n-1 2 3 0\n"
         for flags in ((), ("-noCC",)):
             with self.subTest(flags=flags):
-                self.assertEqual(self.solve(formula, *flags, expect_hits=False), 6)
+                count = self.solve("residuals.cnf", formula, *flags, expect_hits=False)
+                self.assertEqual(count, 6)
 
     def test_probability(self):
         coins = "p cnf 8 6\nr 0.5 1 2 3 4 5 6 7 8 0\n" + TRIPLES
@@ -67,15 +90,15 @@ class CacheTests(unittest.TestCase):
         # Universal 18 and 20 require 15 != 17 and 17 != 19, giving p(1-p).
         p = Fraction("0.634")
         cases = [
-            (("-s",), coins, Fraction(MODELS, 256)),
-            (("-s", "-u"), TREE.read_text(), p * (1 - p)),
+            ("triples.sdimacs", ("-s",), coins, Fraction(MODELS, 256)),
+            (TREE.name, ("-s", "-u"), TREE.read_text(), p * (1 - p)),
         ]
-        for mode, formula, expected in cases:
+        for name, mode, formula, expected in cases:
             for cache in ((), ("-noCC",)):
                 for numeric in ((), ("-mp",)):
                     flags = mode + cache + numeric
                     with self.subTest(flags=flags):
-                        actual = self.solve(formula, *flags)
+                        actual = self.solve(name, formula, *flags)
                         if numeric:
                             self.assertEqual(actual, expected)
                         else:
