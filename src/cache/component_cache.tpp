@@ -9,7 +9,7 @@
 #include <sys/sysinfo.h>
 
 template <typename TProb>
-void ComponentCache<TProb>::cleanPollutionsInvolving(CacheEntryID id) {
+void ComponentCache<TProb>::eraseSubtree(CacheEntryID id) {
   CacheEntryID father = entry(id).father();
   if (entry(father).first_descendant() == id) {
     entry(father).set_first_descendant(entry(id).next_sibling());
@@ -29,7 +29,7 @@ void ComponentCache<TProb>::cleanPollutionsInvolving(CacheEntryID id) {
   while (next_child) {
     CacheEntryID act_child = next_child;
     next_child = entry(act_child).next_sibling();
-    cleanPollutionsInvolving(act_child);
+    eraseSubtree(act_child);
   }
   removeFromHashTable(id);
   eraseEntry(id);

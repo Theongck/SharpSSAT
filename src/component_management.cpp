@@ -423,24 +423,14 @@ template <typename TProb>
 void ComponentAnalyzer<TProb>::removeAllCachePollutionsOf(StackLevel<TProb> &top) {
 	if (!config_.perform_component_caching)
 		return;
-	// all processed components are found in
-	// [top.currentRemainingComponent(), component_stack_.size())
-	// first, remove the list of descendants from the father
 	assert(top.remaining_components_ofs() <= component_stack_.size());
 	assert(top.super_component() != 0);
-	assert(cache_.hasEntry(superComponentOf(top).id()));
-	if (top.remaining_components_ofs() == component_stack_.size())
-		return;
-
-	for (unsigned u = top.remaining_components_ofs();
-			u < component_stack_.size(); u++) {
-		assert(cache_.hasEntry(component_stack_[u]->id()));
-		cache_.cleanPollutionsInvolving(component_stack_[u]->id());
+	for (unsigned u = top.remaining_components_ofs(); u < component_stack_.size(); u++) {
+		Component &comp = *component_stack_[u];
+		cache_.invalidateSubtree(comp.id());
+		// The slot may be reused before this component is popped.
+		comp.set_id(0);
 	}
-
-#ifdef DEBUG
-	cache_.test_descendantstree_consistency();
-#endif
 }
 
 template <typename TProb>

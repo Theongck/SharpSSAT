@@ -124,8 +124,18 @@ static void analyzerStack(bool enabled) {
   auto &large = analyzer.currentRemainingComponentOf(level);
   assert(large.num_variables() == 3 && large.id() == (enabled ? 3 : 0));
 
-  analyzer.cacheModelCountOf(2, 5);
-  analyzer.cacheModelCountOf(3, 3);
+  if (enabled) {
+    analyzer.removeAllCachePollutionsOf(level);
+    assert(!small.id() && !large.id());
+    assert(stats.num_cached_components_ == 1);
+    // Repopulate both slots while the invalidated components are still on the stack.
+    analyzer.recordRemainingCompsFor(level);
+    assert(analyzer.currentRemainingComponentOf(level).id() == 2);
+    assert(!small.id() && !large.id());
+  }
+  unsigned end = analyzer.component_stack_size();
+  analyzer.cacheModelCountOf(end - 2, 5);
+  analyzer.cacheModelCountOf(end - 1, 3);
   analyzer.cleanRemainingComponentsOf(level);
   assert(analyzer.component_stack_size() == 2);
   assert(stats.num_cached_components_ == (enabled ? 3 : 1));
@@ -162,7 +172,7 @@ static void probabilityLifetime() {
   assert(!f.probability(c, value, node) && node == nullptr);
   f.cache.publishProb(id, 0, &trace);
   assert(f.probability(c, value, node) && value == 0 && node == &trace);
-  f.cache.cleanPollutionsInvolving(id);
+  f.cache.invalidateSubtree(id);
   assert(!f.probability(c, value, node) && node == nullptr);
 }
 
@@ -177,7 +187,7 @@ static void invalidation() {
   auto s = component({5, 6}, {});
   auto sibling = f.child(s);
   f.cache.publishCount(sibling, 11);
-  f.cache.cleanPollutionsInvolving(parent);
+  f.cache.invalidateSubtree(parent);
   assert(f.stats.num_cached_components_ == 2);
   assert(f.child(component({7, 8}, {})) == parent);  // reuse the erased slot
   mpz_class count;

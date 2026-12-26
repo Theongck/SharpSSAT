@@ -34,7 +34,7 @@ public:
   }
 
   void release(CacheEntryID id) {
-    if (id && hasEntry(id))
+    if (id)
       entry(id).eraseComponentStackID();
   }
 
@@ -82,9 +82,15 @@ public:
   // but not from the entry base
   inline void removeFromHashTable(CacheEntryID id);
 
-  // we delete the Component with ID id
-  // and all its descendants from the cache
-  inline void cleanPollutionsInvolving(CacheEntryID id);
+  void invalidateSubtree(CacheEntryID id) {
+    if (!id)
+      return;
+    assert(id != 1);
+    eraseSubtree(id);
+#ifdef DEBUG
+    test_descendantstree_consistency();
+#endif
+  }
 
   // creates a CCacheEntry in the entry base
   // which contains a packed copy of comp
@@ -118,10 +124,10 @@ public:
   // delete entries, keeping the descendants tree consistent
   inline void removeFromDescendantsTree(CacheEntryID id);
 
-  // test function to ensure consistency of the descendant tree
+private:
+  inline void eraseSubtree(CacheEntryID id);
   inline void test_descendantstree_consistency();
 
-private:
   unsigned int clip(long unsigned int ofs) {
     return ofs % table_.size();
   }
