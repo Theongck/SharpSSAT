@@ -210,7 +210,7 @@ protected:
   mpz_class model_count_;
   TProb sat_prob_;
   Node*     node_;
-  
+
 
   unsigned creation_time_ = 1;
 
