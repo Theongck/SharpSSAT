@@ -117,7 +117,8 @@ public:
   // A miss returns a pinned child. A hit copies the result and clears pending.
   bool probeCount(const Component &comp, CacheEntryID parent,
                   CacheEntryID &pending, mpz_class &count);
-  bool requestProbOf(Component &comp, TProb &out_prob, Node*& n);
+  bool probeProb(const Component &comp, CacheEntryID parent,
+                 CacheEntryID &pending, TProb &prob, Node *&node);
 
   bool deleteEntries();
 

@@ -89,13 +89,6 @@ struct Fixture {
       cache.invalidateSubtree(pending);
     return hit;
   }
-
-  bool probability(Component c, TProb& value, Node*& node) {
-    c.set_id(cache.createEntryFor(c, 2));
-    bool hit = cache.requestProbOf(c, value, node);
-    cache.eraseEntry(c.id());
-    return hit;
-  }
 };
 
 static void analyzerStack(bool enabled) {
@@ -169,14 +162,24 @@ static void probabilityLifetime() {
   Node trace;
   Fixture<TProb> f;
   auto c = component({4, 5}, {});
-  auto id = f.child(c);
+  CacheEntryID id = 0, pending = 0;
   TProb value = 1;
-  Node* node = &trace;
-  assert(!f.probability(c, value, node) && node == nullptr);
+  Node *node = &trace;
+  assert(!f.cache.probeProb(c, 1, id, value, node));
+  assert(id && !node);
+  assert(!f.cache.probeProb(c, 1, pending, value, node));
+  assert(pending && pending != id && !node);
+  f.cache.invalidateSubtree(pending);
   f.cache.publishProb(id, 0, &trace);
-  assert(f.probability(c, value, node) && value == 0 && node == &trace);
+  assert(f.cache.probeProb(c, 1, pending, value, node));
+  assert(!pending && value == 0 && node == &trace);
   f.cache.invalidateSubtree(id);
-  assert(!f.probability(c, value, node) && node == nullptr);
+  assert(!f.cache.probeProb(c, 1, pending, value, node));
+  assert(pending && !node);
+  f.cache.publishProb(pending, TProb(0.5), nullptr);
+  node = &trace;
+  assert(f.cache.probeProb(c, 1, id, value, node));
+  assert(!id && value == TProb(0.5) && !node);
 }
 
 static void invalidation() {

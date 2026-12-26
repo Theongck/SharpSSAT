@@ -120,7 +120,6 @@ bool ComponentAnalyzer<TProb>::recordRemainingCompsFor(StackLevel<TProb> &top) {
 	// FIXME SSAT
 	static mpz_class tmp_model_count;
 	static TProb tmp_sat_prob;
-	Node* 	node;
 
 	memset(clauses_seen_, CA_NIL,
 			sizeof(CA_SearchState) * (max_clause_id_ + 1));
@@ -186,36 +185,29 @@ bool ComponentAnalyzer<TProb>::recordRemainingCompsFor(StackLevel<TProb> &top) {
 				/////////////////////////////////////////////////
 				if (config_.perform_component_caching) {
 					Component &comp = *component_stack_.back();
+					CacheEntryID pending;
+					bool hit;
 					if (config_.ssat_solving) {
-						CacheEntryID id = cache_.createEntryFor(comp, component_stack_.size() - 1);
-						comp.set_id(id);
-						assert(cache_.hasEntry(id));
-						assert(cache_.hasEntry(super_comp.id()));
-						if (cache_.requestProbOf(*component_stack_.back(),
-							tmp_sat_prob, node)) {
+						Node *node;
+						hit = cache_.probeProb(comp, super_comp.id(), pending, tmp_sat_prob, node);
+						if (hit) {
 							top.includeSatProb(tmp_sat_prob);
-							if(config_.strategy_generation || config_.compile_DNNF || config_.certificate_generation){
-								assert(node);
-								assert(top.getNode()!=node);
+							if (config_.strategy_generation || config_.compile_DNNF ||
+									config_.certificate_generation) {
+								assert(node && top.getNode() != node);
 								top.getNode()->addDescendant(node);
 							}
-							cache_.eraseEntry(id);
-							delete component_stack_.back();
-							component_stack_.pop_back();
-						}
-						else {
-							cache_.entry(id).set_father(super_comp.id());
-							cache_.add_descendant(super_comp.id(), id);
 						}
 					} else {
-						CacheEntryID pending;
-						if (cache_.probeCount(comp, super_comp.id(), pending, tmp_model_count)) {
+						hit = cache_.probeCount(comp, super_comp.id(), pending, tmp_model_count);
+						if (hit)
 							top.includeSolution(tmp_model_count);
-							delete component_stack_.back();
-							component_stack_.pop_back();
-						} else {
-							comp.set_id(pending);
-						}
+					}
+					if (hit) {
+						delete component_stack_.back();
+						component_stack_.pop_back();
+					} else {
+						comp.set_id(pending);
 					}
 				}
 			}
