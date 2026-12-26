@@ -15,6 +15,8 @@ from itertools import product
 from pathlib import Path
 from xml.etree import ElementTree
 
+from cache_trace import certificate, dnnf, strategy
+
 
 ROOT = Path(__file__).resolve().parents[2]
 BENCHMARKS = Path("benchmarks/SharpSSAT-dual")
@@ -34,7 +36,7 @@ class CacheTests(unittest.TestCase):
         cls.metrics = csv.writer(sys.stdout, lineterminator="\n")
         cls.metrics.writerow(["input", "flags", "wall_ms", "peak_rss_kib", "cache_hits"])
 
-    def solve(self, name, *flags, formula=None, expect_hits=True):
+    def solve(self, name, *flags, formula=None, expect_hits=True, check_output=None):
         # The solver appends model counts to data.out in its working directory.
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
@@ -67,6 +69,8 @@ class CacheTests(unittest.TestCase):
             elif expect_hits:
                 self.assertGreater(hits, 0, "fixture did not exercise cache reuse")
 
+            if check_output:
+                check_output(work)
             if "-s" in flags:
                 result = re.search(r"# satisfying probability = (\S+)", run.stdout)
                 self.assertIsNotNone(result, run.stdout)
@@ -88,12 +92,13 @@ class CacheTests(unittest.TestCase):
                 count = self.solve("residuals.cnf", *flags, formula=formula, expect_hits=False)
                 self.assertEqual(count, 6)
 
-    def check_probability(self, name, expected, *mode, formula=None, expect_hits=True):
+    def check_probability(self, name, expected, *mode, formula=None, expect_hits=True, check_output=None):
         for cache in ((), ("-noCC",)):
             for numeric in ((), ("-mp",)):
                 flags = ("-s",) + mode + cache + numeric
                 with self.subTest(instance=str(name), flags=flags):
-                    actual = self.solve(name, *flags, formula=formula, expect_hits=expect_hits)
+                    actual = self.solve(name, *flags, formula=formula, expect_hits=expect_hits,
+                                        check_output=check_output)
                     if numeric:
                         self.assertEqual(actual, expected)
                     else:
@@ -103,6 +108,54 @@ class CacheTests(unittest.TestCase):
     def test_probability(self):
         coins = "p cnf 8 6\nr 0.5 1 2 3 4 5 6 7 8 0\n" + TRIPLES
         self.check_probability("triples.sdimacs", Fraction(MODELS, 256), formula=coins)
+
+    def test_trace_reuse(self):
+        # Force e9 = r8 in a component reached along several search paths.
+        prefix = "r 0.5 1 2 3 4 5 6 7 8 0\n"
+        matrix = TRIPLES + "-8 9 0\n8 -9 0\n"
+        formula = "p cnf 9 8\n" + prefix + "e 9 0\n" + matrix
+        assignments = list(product((False, True), repeat=8))
+        winning = [b for b in assignments if all(any(b[i : i + 3]) for i in range(6))]
+
+        def inputs(bits):
+            return {f"r{i}": bit for i, bit in enumerate(bits, 1)}
+
+        def check_strategy(work):
+            for bits in winning:
+                e = strategy(work / "trace.blif", inputs(bits), "e9")
+                self.assertEqual(e, bits[7], bits)
+
+        def check_circuit(work):
+            for bits in assignments:
+                for e in (False, True):
+                    assignment = bits + (e,)
+                    expected = bits in winning and e == bits[7]
+                    if "-d" in flags:
+                        self.assertEqual(dnnf(work / "trace.nnf", assignment), expected, assignment)
+                    else:
+                        for bound in ("low", "up"):
+                            path = work / f"trace_{bound}.nnf"
+                            self.assertEqual(certificate(path, assignment), expected, assignment)
+
+        for flags in (("-k",), ("-d", "trace.nnf"), ("-l",)):
+            self.check_probability("trace.sdimacs", Fraction(MODELS, 256), *flags, formula=formula,
+                                   check_output=check_strategy if "-k" in flags else check_circuit)
+
+        # The universal player can also falsify (r1 or not a10).
+        game = "p cnf 10 9\n" + prefix + "a 10 0\ne 9 0\n" + matrix + "1 -10 0\n"
+
+        def check_game(work):
+            for bits in winning:
+                if bits[0]:
+                    for a in (False, True):
+                        e = strategy(work / "game_exist.blif", dict(inputs(bits), a10=a), "e9")
+                        self.assertEqual(e, bits[7], bits)
+                else:
+                    self.assertTrue(strategy(work / "game_univ.blif", inputs(bits), "a10"), bits)
+
+        probability = Fraction(sum(bits[0] for bits in winning), 256)
+        self.check_probability("game.sdimacs", probability, "-k", "-u",
+                               formula=game, check_output=check_game)
 
     def test_benchmarks(self):
         clau = BENCHMARKS / "ClauSSat-mod"

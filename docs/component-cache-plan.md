@@ -29,7 +29,7 @@ Run from the repository root on Linux with Bash, Git, Make, GCC, GMP, Python 3, 
 )
 ```
 
-The [regression suite](../tests/cache/test_solver.py) makes 28 solver runs. Twenty use tracked files directly from [benchmarks/SharpSSAT-dual](../benchmarks/SharpSSAT-dual). Each benchmark runs with `-s -u` in all four combinations of cache enabled or `-noCC` and `double` or `-mp`. Run just these cases with `python3 tests/cache/test_solver.py CacheTests.test_benchmarks > benchmarks.csv`.
+The [regression suite](../tests/cache/test_solver.py) makes 44 solver runs. Twenty use tracked files directly from [benchmarks/SharpSSAT-dual](../benchmarks/SharpSSAT-dual). Each benchmark runs with `-s -u` in all four combinations of cache enabled or `-noCC` and `double` or `-mp`. Run just these cases with `python3 tests/cache/test_solver.py CacheTests.test_benchmarks > benchmarks.csv`.
 
 | Benchmark | What it exercises |
 | --- | --- |
@@ -39,7 +39,7 @@ The [regression suite](../tests/cache/test_solver.py) makes 28 solver runs. Twen
 | `stracomp/x10.4.sdimacs` | A larger population of stored components |
 | `game/breakthrough-rand/breakthrough-rand_2x5_h2.sdimacs` | A stochastic game with alternating quantifiers |
 
-The last four expected probabilities come from the pre-refactor solver with `-s -u -mp -noCC`. The other eight runs use small generated formulas with known counts or probabilities, including the identical-residual example. Reuse cases must hit with caching enabled. All disabled runs must report zero hits.
+The last four expected probabilities come from the pre-refactor solver with `-s -u -mp -noCC`. Eight runs use small generated formulas with known counts or probabilities, including the identical-residual example. Sixteen more runs evaluate generated BLIF strategies (`-k` and `-k -u`), dec-DNNF (`-d`) and both certificate circuits (`-l`) on small formulas in both numeric modes with and without caching. Reuse cases must hit with caching enabled. All disabled runs must report zero hits.
 
 Each CSV row identifies the input and flags and records elapsed wall time in milliseconds, the process peak resident set in KiB and cache hits. The runner uses a monotonic clock around the command, so `wall_ms` includes process startup, shutdown and measurement overhead. Peak RSS includes the whole solver. The `-cs 256` option sets a cache budget. A missing measurement, timeout, crash or wrong answer fails the suite. Keep the raw rows with the revision and compiler settings. These short runs catch correctness failures and provide measurements. Use repeated runs on larger inputs for performance decisions.
 
