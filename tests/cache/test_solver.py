@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from fractions import Fraction
 from itertools import product
@@ -31,7 +32,7 @@ class CacheTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.metrics = csv.writer(sys.stdout, lineterminator="\n")
-        cls.metrics.writerow(["input", "flags", "solver_ms", "peak_rss_kib", "cache_hits"])
+        cls.metrics.writerow(["input", "flags", "wall_ms", "peak_rss_kib", "cache_hits"])
 
     def solve(self, name, *flags, formula=None, expect_hits=True):
         # The solver appends model counts to data.out in its working directory.
@@ -44,24 +45,23 @@ class CacheTests(unittest.TestCase):
                 instance = work / name
                 instance.write_text(formula)
             options = ("-cs", "256", *flags)
+            # The solver's gettimeofday clock can step backwards during a run.
+            start = time.monotonic_ns()
             # Bound the entire process group, including the solver under time.
             run = subprocess.run(
                 ["timeout", "-k", "1s", "15s", "/usr/bin/time", "-f", "%M", "-o", "rss",
                  ROOT / "SharpSSAT", *options, instance],
                 cwd=work, capture_output=True, text=True,
             )
+            wall_ms = (time.monotonic_ns() - start) / 1_000_000
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             stats = re.search(r"cache \(stores / hits\)\s+\d+/(\d+)", run.stdout)
             self.assertIsNotNone(stats, run.stdout)
             hits = int(stats[1])
-            # GNU time rounds elapsed time to 10 ms. Use SharpSSAT's finer timer.
-            timing = re.search(r"^time: (\S+)s$", run.stdout, re.MULTILINE)
-            self.assertIsNotNone(timing, run.stdout)
-            solver_ms = float(timing[1]) * 1000
             peak_rss = int((work / "rss").read_text())
-            self.assertGreaterEqual(solver_ms, 0)
+            self.assertGreater(wall_ms, 0)
             self.assertGreater(peak_rss, 0)
-            self.metrics.writerow([name, " ".join(options), f"{solver_ms:.3f}", peak_rss, hits])
+            self.metrics.writerow([name, " ".join(options), f"{wall_ms:.3f}", peak_rss, hits])
             if "-noCC" in flags:
                 self.assertEqual(hits, 0)
             elif expect_hits:
