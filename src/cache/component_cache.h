@@ -8,7 +8,17 @@
 #ifndef COMPONENT_CACHE_H_
 #define COMPONENT_CACHE_H_
 
-#include "../component_types.h"
+#include "entry.h"
+
+class CacheBucket: protected vector<CacheEntryID> {
+  template <typename TProb>
+  friend class ComponentCache;
+
+public:
+  unsigned long getBytesMemoryUsage() {
+    return sizeof(CacheBucket) + this->size() * sizeof(CacheEntryID);
+  }
+};
 
 template <typename TProb>
 class ComponentCache {

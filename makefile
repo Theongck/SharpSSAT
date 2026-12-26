@@ -7,7 +7,7 @@ CPP_SRCS := \
 ./src/strategy.cpp \
 ./src/basic_types.cpp \
 ./src/component_management.cpp \
-./src/component_types.cpp \
+./src/cache/keys/packed_ids.cpp \
 ./src/instance.cpp \
 ./src/main.cpp \
 ./src/solver.cpp 
@@ -16,7 +16,7 @@ OBJS := \
 strategy.o \
 basic_types.o \
 component_management.o \
-component_types.o \
+packed_ids.o \
 instance.o \
 main.o \
 solver.o 
@@ -25,12 +25,14 @@ CPP_DEPS := \
 strategy.d \
 basic_types.d \
 component_management.d \
-component_types.d \
+packed_ids.d \
 instance.d \
 main.d \
 solver.d 
 
-%.o: ./src/%.cpp
+vpath %.cpp src src/cache/keys
+
+%.o: %.cpp
 	@echo 'Building file: $<'
 	@echo 'Invoking: GCC C++ Compiler'
 	g++ -O3 -std=c++20 -c -fmessage-length=0 -MMD -MP -MF"$(@:%.o=%.d)" -MT"$(@:%.o=%.d)" -o "$@" "$<"

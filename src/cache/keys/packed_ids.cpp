@@ -1,11 +1,11 @@
 /*
- * component_types.cpp
+ * packed_ids.cpp
  *
  *  Created on: Aug 23, 2012
  *      Author: Marc Thurley
  */
 
-#include "component_types.h"
+#include "../entry.h"
 
 template <typename TProb>
 unsigned BasePackedComponent<TProb>::_bits_per_clause = 0;
