@@ -70,7 +70,7 @@ struct Fixture {
     cache.init(8, 0);
     auto root = component({1, 2, 3, 4, 5, 6, 7, 8}, {});
     auto id = cache.createRoot(root);
-    assert(id == 1 && !cache.entry(id).deletable());
+    assert(id == 1);
   }
 
   CacheEntryID child(const Component &c, CacheEntryID parent = 1) {
@@ -203,7 +203,8 @@ static void invalidation() {
 
 static void eviction() {
   Fixture<double> f;
-  auto older = f.child(component({1, 2, 3}, {}));
+  auto ancestor = f.child(component({1, 2, 3, 4, 5}, {}));
+  auto older = f.child(component({1, 2, 3}, {}), ancestor);
   f.cache.publishCount(older, 1);
   auto other = f.child(component({4, 5}, {}));
   f.cache.publishCount(other, 2);
@@ -219,7 +220,9 @@ static void eviction() {
   assert(f.count(c, count) && count == 3);
   f.config.maximum_cache_size_bytes = 256000000;
   assert(!f.count(component({1, 2, 3}, {}), count));
-  assert(f.cache.entry(newer).father() == 1);
+  // The surviving child must now belong to the pinned ancestor.
+  f.cache.invalidateSubtree(ancestor);
+  assert(!f.count(c, count));
 }
 
 int main() {

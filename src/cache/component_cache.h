@@ -10,52 +10,9 @@
 
 #include "entry.h"
 
-class CacheBucket: protected vector<CacheEntryID> {
-  template <typename TProb>
-  friend class ComponentCache;
-
-public:
-  unsigned long getBytesMemoryUsage() {
-    return sizeof(CacheBucket) + this->size() * sizeof(CacheEntryID);
-  }
-};
-
 template <typename TProb>
 class ComponentCache {
 public:
-
-  void init(unsigned max_variable_id, unsigned max_clause_id);
-
-  CacheEntryID createRoot(const Component &root) {
-    assert(entry_base_.size() == 1);
-    CacheEntryID id = createEntryFor(root, 1);
-    assert(id == 1 && !entry(id).deletable());
-    return id;
-  }
-
-  void release(CacheEntryID id) {
-    if (id)
-      entry(id).eraseComponentStackID();
-  }
-
-  // compute the size in bytes of the component cache from scratch
-  // the value is stored in bytes_memory_usage_
-  unsigned long recompute_bytes_memory_usage();
-
-  void add_descendant(CacheEntryID compid, CacheEntryID descendantid) {
-    assert(descendantid != entry(compid).first_descendant());
-    entry(descendantid).set_next_sibling(entry(compid).first_descendant());
-    entry(compid).set_first_descendant(descendantid);
-  }
-  void remove_firstdescendantOf(CacheEntryID compid) {
-    CacheEntryID desc = entry(compid).first_descendant();
-    if (desc != 0)
-      entry(compid).set_first_descendant(entry(desc).next_sibling());
-  }
-  unsigned long used_memory_MB() {
-    return recompute_bytes_memory_usage() / 1000000;
-  }
-
   ComponentCache(SolverConfiguration &conf, DataAndStatistics<TProb> &statistics);
 
   ~ComponentCache() {
@@ -66,6 +23,58 @@ public:
       if (pentry != nullptr)
         delete pentry;
   }
+
+  void init(unsigned max_variable_id, unsigned max_clause_id);
+
+  CacheEntryID createRoot(const Component &root) {
+    assert(entry_base_.size() == 1);
+    CacheEntryID id = createEntryFor(root);
+    assert(id == 1 && !entry(id).deletable());
+    return id;
+  }
+
+  // A miss returns a pinned child. A hit copies the result and clears pending.
+  bool probeCount(const Component &comp, CacheEntryID parent,
+                  CacheEntryID &pending, mpz_class &count);
+  bool probeProb(const Component &comp, CacheEntryID parent,
+                 CacheEntryID &pending, TProb &prob, Node *&node);
+
+  inline void publishCount(CacheEntryID id, const mpz_class &model_count);
+  inline void publishProb(CacheEntryID id, const TProb& prob, Node* n);
+
+  void release(CacheEntryID id) {
+    if (id)
+      entry(id).eraseComponentStackID();
+  }
+
+  void invalidateSubtree(CacheEntryID id) {
+    if (!id)
+      return;
+    assert(id != 1);
+    eraseSubtree(id);
+#ifdef DEBUG
+    test_descendantstree_consistency();
+#endif
+  }
+
+  unsigned long recompute_bytes_memory_usage();
+
+  unsigned long used_memory_MB() {
+    return recompute_bytes_memory_usage() / 1000000;
+  }
+
+private:
+  struct CacheBucket : vector<CacheEntryID> {
+    unsigned long getBytesMemoryUsage() {
+      return sizeof(CacheBucket) + this->size() * sizeof(CacheEntryID);
+    }
+  };
+
+  template <typename CopyResult>
+  bool probe(const Component &comp, CacheEntryID parent,
+             CacheEntryID &pending, CopyResult copy_result);
+
+  CacheEntryID createEntryFor(const Component &comp);
 
   CachedComponent<TProb> &entry(CacheEntryID id) {
     assert(entry_base_.size() > id);
@@ -82,23 +91,6 @@ public:
   // but not from the entry base
   inline void removeFromHashTable(CacheEntryID id);
 
-  void invalidateSubtree(CacheEntryID id) {
-    if (!id)
-      return;
-    assert(id != 1);
-    eraseSubtree(id);
-#ifdef DEBUG
-    test_descendantstree_consistency();
-#endif
-  }
-
-  // creates a CCacheEntry in the entry base
-  // which contains a packed copy of comp
-  // returns the id of the entry created
-  // stores in the entry the position of
-  // comp which is a part of the component stack
-  CacheEntryID createEntryFor(const Component &comp, unsigned stack_id);
-
   // unchecked erase of an entry from entry_base_
   void eraseEntry(CacheEntryID id) {
     statistics_.cache_bytes_memory_usage_ -= entry_base_[id]->SizeInBytes();
@@ -109,23 +101,11 @@ public:
     free_entry_base_slots_.push_back(id);
   }
 
-
-  // store the number in model_count as the model count of CacheEntryID id
-  inline void publishCount(CacheEntryID id, const mpz_class &model_count);
-  inline void publishProb(CacheEntryID id, const TProb& prob, Node* n);
-
-  // A miss returns a pinned child. A hit copies the result and clears pending.
-  bool probeCount(const Component &comp, CacheEntryID parent,
-                  CacheEntryID &pending, mpz_class &count);
-  bool probeProb(const Component &comp, CacheEntryID parent,
-                 CacheEntryID &pending, TProb &prob, Node *&node);
-
   bool deleteEntries();
 
   // delete entries, keeping the descendants tree consistent
   inline void removeFromDescendantsTree(CacheEntryID id);
 
-private:
   inline void eraseSubtree(CacheEntryID id);
   inline void test_descendantstree_consistency();
 
