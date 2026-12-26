@@ -22,8 +22,18 @@ static void consecutiveIds() {
   Key key(c);
   // 27 header and first-ID bits. Both gap streams take zero bits.
   assert(key.data_size() == 1);
+  assert(key.num_variables() == 8);
+}
+
+static void countAcrossWords() {
+  using Key = PackedComponent<double>;
+  Key::adjustPackSize(1u << 30, 0);
+  auto c = component({1, 2}, {});
+  Key key(c);
+  assert(key.num_variables() == 2);
 }
 
 int main() {
   consecutiveIds();
+  countAcrossWords();
 }

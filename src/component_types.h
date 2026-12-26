@@ -453,10 +453,12 @@ public:
     bs.assert_size(data_size);
   }
 
-  unsigned num_variables() const{
-    uint64_t *p = (uint64_t *) this->data_;
-    return (*p >> this->bits_of_data_size()) & (uint64_t) this->variable_mask();
-
+  unsigned num_variables() const {
+    const unsigned offset = this->bits_of_data_size();
+    uint64_t header = this->data_[0];
+    if (offset + this->bits_per_variable() > this->bits_per_block())
+      header |= uint64_t(this->data_[1]) << this->bits_per_block();
+    return (header >> offset) & this->variable_mask();
   }
 
   unsigned data_size() const {
