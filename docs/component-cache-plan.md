@@ -4,7 +4,7 @@
 
 Keep one cache implementation and select a concrete key policy at build time. Start with the current difference-packed sharpSAT key. The first alternative should be **D4 i**. It exercises the missing residual-clause interface, can reuse results across different original clause IDs, and requires neither probabilistic matches nor variable renaming.
 
-Capture the current C++11 baseline first. The proposed implementation targets C++20 with the same GCC, `-O3` and GMP settings. Isolate the language switch so its effects can be measured independently. Keep the existing executable, command line, search, decomposition and output behavior by default. Zero overhead means that selecting the packed policy adds no dispatch, allocations, entry fields, formula scans or key copies to the existing path. Other schemes pay for their own representation and matching work. Verify this claim before optimizing the underlying cache.
+The [C++20 baseline](#c20-build-measurements) isolates the language switch from the cache work. Keep the existing executable, command line, search, decomposition and output behavior by default. Zero overhead means that selecting the packed policy adds no dispatch, allocations, entry fields, formula scans or key copies to the existing path. Other schemes pay for their own representation and matching work. Verify this claim before optimizing the underlying cache.
 
 ## Review and test every commit
 
@@ -44,6 +44,24 @@ The last four expected probabilities come from the pre-refactor solver with `-s 
 Each CSV row identifies the input and flags and records elapsed wall time in milliseconds, the process peak resident set in KiB and cache hits. The runner uses a monotonic clock around the command, so `wall_ms` includes process startup, shutdown and measurement overhead. Peak RSS includes the whole solver. The `-cs 256` option sets a cache budget. A missing measurement, timeout, crash or wrong answer fails the suite. Keep the raw rows with the revision and compiler settings. These short runs catch correctness failures and provide measurements. Use repeated runs on larger inputs for performance decisions.
 
 As each cache unit test or preset lands, extend the same check in that commit. Always test the default packed build. Also build each supported preset in its own directory and run its applicable cases, including expected rejection of unsupported modes.
+
+## C++20 build measurements
+
+The C++20 build (`e818702`) changed only the compiler standard from the C++11 baseline (`9ce49b3`). Both passed all 28 regression runs. Reported probabilities, decisions, cache stores and hits matched across all 20 benchmark configurations. The executable grew from 569,624 to 577,440 bytes (+1.37%).
+
+**Overall wall time was similar, but cached floating-point runs slowed down.** The table shows medians over ten paired rounds. Each mode covers five benchmarks. For each round, sum wall times and take the largest individual peak RSS. Compute the all-modes row independently over all 20 runs.
+
+| Mode | C++11 ms | C++20 ms | Time change | C++11 peak KiB | C++20 peak KiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cached, double | 394.92 | 403.76 | +2.24% | 27,708 | 27,670 |
+| Cached, rational | 555.86 | 560.28 | +0.80% | 33,880 | 33,938 |
+| Uncached, double | 464.36 | 466.96 | +0.56% | 12,974 | 12,934 |
+| Uncached, rational | 850.45 | 844.80 | −0.66% | 13,168 | 13,176 |
+| All modes | 2,278.83 | 2,273.91 | −0.22% | 33,880 | 33,938 |
+
+C++20 was faster overall in five of ten pairs. The middle 50% of round times spanned 2,244–2,306 ms for C++11 and 2,264–2,300 ms for C++20. In a separate 20-pair check of cached double alone, C++20 was slower in 17 pairs. The median rose from 401.17 to 413.66 ms (+3.11%). The largest absolute increase was on `x10.4`, from 257.31 to 266.37 ms.
+
+To repeat the comparison, build both revisions from clean archives with GCC 11.4.0, `-O3` and the same GMP libraries. Run `taskset -c 3 python3 tests/cache/test_solver.py CacheTests.test_benchmarks` in each tree, with one unmeasured warm-up per build. Alternate which build runs first in successive rounds. For the separate check, repeat only the five `-cs 256 -s -u` commands with the same timing wrappers. These measurements cover one Linux host and the five tracked inputs above.
 
 ## Boundaries in this checkout
 
@@ -123,7 +141,7 @@ The first two commits establish the regression suite (`d4d498c`) and per-run mea
 
 | Commit | Scope | Additional check |
 | --- | --- | --- |
-| 1. Build with C++20 | Change only the standard flag in `makefile`. | Compare results, decisions, hits, time and RSS to C++11 using the same compiler. |
+| 1. Build with C++20 (done) | Changed only the standard flag in `makefile`. | See [build measurements](#c20-build-measurements). |
 | 2. Fix zero-width gaps | Use `std::bit_width` for variable and clause gaps. Include a consecutive-ID regression. | Run the fixture with `-fsanitize=float-cast-overflow -fno-sanitize-recover=all`. The old expression converts negative infinity to unsigned for zero gaps. |
 | 3. Characterize packed keys | Add tests of the current exact key, including empty clause ranges, bit boundaries and collisions. | Distinct keys in the same bucket stay distinct. |
 | 4. Characterize cache lifetime | Test root creation, pending entries, publishing zero, releasing pins, invalidating nested siblings and recycling IDs. | Check tree, buckets and free list after each operation. |

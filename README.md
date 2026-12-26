@@ -4,10 +4,14 @@ A stochastic Boolean satisfiability(SSAT) solver implemented on top of the model
 [sharpSAT](https://github.com/marcthurley/sharpSAT).
 
 ## Compile
+
+Use a C++20-capable `g++` and the GMP development libraries, including `gmpxx`.
+
 ```bash
 make
 ```
 
+When upgrading an existing C++11 build, run `make -B` once to recompile all objects with the new standard.
 
 ## Usage
 
