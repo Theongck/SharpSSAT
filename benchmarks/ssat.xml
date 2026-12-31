@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<!DOCTYPE benchmark PUBLIC "+//IDN sosy-lab.org//DTD BenchExec benchmark 3.36//EN" "https://www.sosy-lab.org/benchexec/benchmark-3.36.dtd">
+<benchmark tool="sharpssat_bench.tool" timelimit="60s" memlimit="4 GB" cpuCores="1" threads="1">
+  <option name="-s"/>
+  <option name="-u"/>
+  <!-- The answer and counters are in stdout. Discard solver-created files. -->
+  <resultfiles/>
+
+  <rundefinition name="double">
+    <option name="-cs">256</option>
+  </rundefinition>
+  <rundefinition name="exact">
+    <option name="-cs">256</option>
+    <option name="-mp"/>
+  </rundefinition>
+  <rundefinition name="double-no-cache">
+    <option name="-cs">256</option>
+    <option name="-noCC"/>
+  </rundefinition>
+  <rundefinition name="exact-no-cache">
+    <option name="-cs">256</option>
+    <option name="-mp"/>
+    <option name="-noCC"/>
+  </rundefinition>
+  <rundefinition name="small-cache">
+    <option name="-cs">14</option>
+  </rundefinition>
+  <rundefinition name="pure">
+    <option name="-cs">256</option>
+    <option name="-p"/>
+  </rundefinition>
+
+  <!-- Select one task set per invocation. These sets overlap. -->
+  <tasks name="smoke">
+    <includesfile>sets/smoke.set</includesfile>
+  </tasks>
+  <tasks name="perf">
+    <includesfile>sets/perf.set</includesfile>
+  </tasks>
+  <tasks name="full">
+    <includesfile>sets/full.set</includesfile>
+  </tasks>
+
+  <columns>
+    <column title="probability">probability</column>
+    <column title="decisions">decisions</column>
+    <column title="conflicts">conflicts</column>
+    <column title="stores">stores</column>
+    <column title="hits">hits</column>
+  </columns>
+</benchmark>

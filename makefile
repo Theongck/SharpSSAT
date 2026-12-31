@@ -70,3 +70,4 @@ test: SharpSSAT
 	g++ -std=c++20 -O2 -Isrc tests/cache/test_cache.cpp $(filter-out main.o,$(OBJS)) $(LIBS) -o tests/cache/test_cache.out
 	./tests/cache/test_cache.out >&2
 	python3 tests/cache/test_solver.py -v
+	python3 -B benchmarks/test_bench.py -v

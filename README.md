@@ -1,7 +1,6 @@
 # SharpSSAT
 
-A stochastic Boolean satisfiability(SSAT) solver implemented on top of the model counter 
-[sharpSAT](https://github.com/marcthurley/sharpSAT).
+A stochastic Boolean satisfiability(SSAT) solver implemented on top of the model counter [sharpSAT](https://github.com/marcthurley/sharpSAT).
 
 ## Compile
 
@@ -12,6 +11,10 @@ make
 ```
 
 When upgrading an existing C++11 build, run `make -B` once to recompile all objects with the new standard.
+
+## Regression tests and benchmarks
+
+Run `make -s test` for local correctness checks and tests of the benchmark runner. The [benchmark guide](benchmarks/README.md) explains how to record a baseline with BenchExec on a Linux server, compare new revisions or solver configurations against it offline, and generate reports.
 
 ## Usage
 
