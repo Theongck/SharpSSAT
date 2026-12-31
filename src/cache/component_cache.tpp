@@ -84,8 +84,8 @@ void ComponentCache<TProb>::removeFromDescendantsTree(CacheEntryID id) {
 }
 
 template <typename TProb>
-void ComponentCache<TProb>::publishCount(CacheEntryID id, const mpz_class &model_count) {
-  CacheBucket &bucket = at(clip(entry(id).hashkey()));
+void ComponentCache<TProb>::publishCount(CacheEntryID id, const mpz_class& model_count) {
+  CacheBucket& bucket = at(clip(entry(id).hashkey()));
   // when storing the new model count the size of the model count
   // and hence that of the component will change
   statistics_.cache_bytes_memory_usage_ -= entry(id).SizeInBytes();
@@ -100,7 +100,7 @@ void ComponentCache<TProb>::publishCount(CacheEntryID id, const mpz_class &model
 // FIXME for ssat
 template <typename TProb>
 void ComponentCache<TProb>::publishProb(CacheEntryID id, const TProb& prob, Node* n) {
-  CacheBucket &bucket = at(clip(entry(id).hashkey()));
+  CacheBucket& bucket = at(clip(entry(id).hashkey()));
   // when storing the new model count the size of the model count
   // and hence that of the component will change
   statistics_.cache_bytes_memory_usage_ -= entry(id).SizeInBytes();
@@ -114,8 +114,8 @@ void ComponentCache<TProb>::publishProb(CacheEntryID id, const TProb& prob, Node
 }
 
 template <typename TProb>
-ComponentCache<TProb>::ComponentCache(SolverConfiguration &conf,
-		DataAndStatistics<TProb> &statistics) :
+ComponentCache<TProb>::ComponentCache(SolverConfiguration& conf,
+		DataAndStatistics<TProb>& statistics) :
 		config_(conf), statistics_(statistics) {
 }
 
@@ -153,7 +153,7 @@ void ComponentCache<TProb>::init(unsigned max_variable_id, unsigned max_clause_i
 }
 
 template <typename TProb>
-CacheEntryID ComponentCache<TProb>::createEntryFor(const Component &comp) {
+CacheEntryID ComponentCache<TProb>::createEntryFor(const Component& comp) {
 	my_time_++;
 	CacheEntryID id;
 
@@ -229,7 +229,7 @@ void ComponentCache<TProb>::test_descendantstree_consistency() {
 template <typename TProb>
 unsigned long ComponentCache<TProb>::recompute_bytes_memory_usage() {
 	statistics_.cache_bytes_memory_usage_ = sizeof(ComponentCache<TProb>)
-			+ sizeof(CacheBucket *) * table_.capacity();
+			+ sizeof(CacheBucket*) * table_.capacity();
 	for (auto pbucket : table_)
 		if (pbucket != nullptr)
 			statistics_.cache_bytes_memory_usage_ +=
@@ -242,35 +242,35 @@ unsigned long ComponentCache<TProb>::recompute_bytes_memory_usage() {
 }
 
 template <typename TProb>
-bool ComponentCache<TProb>::probeProb(const Component &comp, CacheEntryID parent,
-                                      CacheEntryID &pending, TProb &prob, Node *&node) {
+bool ComponentCache<TProb>::probeProb(const Component& comp, CacheEntryID parent,
+                                      CacheEntryID& pending, TProb& prob, Node*& node) {
   node = nullptr;
-  return probe(comp, parent, pending, [&](auto &stored) {
+  return probe(comp, parent, pending, [&](auto& stored) {
     prob = stored.sat_prob();
     node = stored.get_node();
   });
 }
 
 template <typename TProb>
-bool ComponentCache<TProb>::probeCount(const Component &comp, CacheEntryID parent,
-                                       CacheEntryID &pending, mpz_class &count) {
-  return probe(comp, parent, pending, [&](auto &stored) {
+bool ComponentCache<TProb>::probeCount(const Component& comp, CacheEntryID parent,
+                                       CacheEntryID& pending, mpz_class& count) {
+  return probe(comp, parent, pending, [&](auto& stored) {
     count = stored.model_count();
   });
 }
 
 template <typename TProb>
 template <typename CopyResult>
-bool ComponentCache<TProb>::probe(const Component &comp, CacheEntryID parent,
-                                  CacheEntryID &pending, CopyResult copy_result) {
+bool ComponentCache<TProb>::probe(const Component& comp, CacheEntryID parent,
+                                  CacheEntryID& pending, CopyResult copy_result) {
   assert(parent && hasEntry(parent));
   pending = createEntryFor(comp);
-  auto &packedcomp = entry(pending);
+  auto& packedcomp = entry(pending);
   unsigned v = clip(packedcomp.hashkey());
   if (isBucketAt(v)) {
     statistics_.num_cache_look_ups_++;
     for (CacheEntryID id : *table_[v]) {
-      auto &stored = entry(id);
+      auto& stored = entry(id);
       if (packedcomp.hashkey() == stored.hashkey() && stored.equals(packedcomp)) {
         statistics_.num_cache_hits_++;
         statistics_.sum_cache_hit_sizes_ += stored.num_variables();

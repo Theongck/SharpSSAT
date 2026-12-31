@@ -16,11 +16,11 @@ class LiteralIndexedVector : protected vector<_T>{
 public:
      LiteralIndexedVector(unsigned size = 0): vector<_T>(size*2){}
      LiteralIndexedVector(unsigned size, const typename vector<_T>::value_type& __value): vector<_T>(size*2, __value){}
-     inline _T &operator[](const LiteralID lit){
+     inline _T& operator[](const LiteralID lit){
          return *(vector<_T>::_M_impl._M_start + lit.raw());
      }
 
-     inline const _T &operator[](const LiteralID &lit) const {
+     inline const _T& operator[](const LiteralID& lit) const {
              return *(vector<_T>::_M_impl._M_start + lit.raw());
      }
 

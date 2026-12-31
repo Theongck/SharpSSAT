@@ -43,7 +43,7 @@ void DataAndStatistics<TProb>::print_final_solution_count() {
 }
 
 template <typename TProb>
-void DataAndStatistics<TProb>::writeToFile(const string & file_name) {
+void DataAndStatistics<TProb>::writeToFile(const string& file_name) {
   ofstream out(file_name, ios_base::app);
   unsigned pos = input_file_.find_last_of("/\\");
   out << "<tr>" << endl;

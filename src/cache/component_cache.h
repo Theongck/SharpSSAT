@@ -13,20 +13,20 @@
 template <typename TProb>
 class ComponentCache {
 public:
-  ComponentCache(SolverConfiguration &conf, DataAndStatistics<TProb> &statistics);
+  ComponentCache(SolverConfiguration& conf, DataAndStatistics<TProb>& statistics);
 
   ~ComponentCache() {
-    for (auto &pbucket : table_)
+    for (auto& pbucket : table_)
       if (pbucket != nullptr)
         delete pbucket;
-    for (auto &pentry : entry_base_)
+    for (auto& pentry : entry_base_)
       if (pentry != nullptr)
         delete pentry;
   }
 
   void init(unsigned max_variable_id, unsigned max_clause_id);
 
-  CacheEntryID createRoot(const Component &root) {
+  CacheEntryID createRoot(const Component& root) {
     assert(entry_base_.size() == 1);
     CacheEntryID id = createEntryFor(root);
     assert(id == 1 && !entry(id).deletable());
@@ -34,12 +34,12 @@ public:
   }
 
   // A miss returns a pinned child. A hit copies the result and clears pending.
-  bool probeCount(const Component &comp, CacheEntryID parent,
-                  CacheEntryID &pending, mpz_class &count);
-  bool probeProb(const Component &comp, CacheEntryID parent,
-                 CacheEntryID &pending, TProb &prob, Node *&node);
+  bool probeCount(const Component& comp, CacheEntryID parent,
+                  CacheEntryID& pending, mpz_class& count);
+  bool probeProb(const Component& comp, CacheEntryID parent,
+                 CacheEntryID& pending, TProb& prob, Node*& node);
 
-  inline void publishCount(CacheEntryID id, const mpz_class &model_count);
+  inline void publishCount(CacheEntryID id, const mpz_class& model_count);
   inline void publishProb(CacheEntryID id, const TProb& prob, Node* n);
 
   void release(CacheEntryID id) {
@@ -71,12 +71,12 @@ private:
   };
 
   template <typename CopyResult>
-  bool probe(const Component &comp, CacheEntryID parent,
-             CacheEntryID &pending, CopyResult copy_result);
+  bool probe(const Component& comp, CacheEntryID parent,
+             CacheEntryID& pending, CopyResult copy_result);
 
-  CacheEntryID createEntryFor(const Component &comp);
+  CacheEntryID createEntryFor(const Component& comp);
 
-  CachedComponent<TProb> &entry(CacheEntryID id) {
+  CachedComponent<TProb>& entry(CacheEntryID id) {
     assert(entry_base_.size() > id);
     assert(entry_base_[id] != nullptr);
     return *entry_base_[id];
@@ -113,7 +113,7 @@ private:
     return ofs % table_.size();
   }
 
-  CacheBucket &at(unsigned int ofs) {
+  CacheBucket& at(unsigned int ofs) {
     if (table_[ofs] == NULL) {
       num_occupied_buckets_++;
       table_[ofs] = new CacheBucket();
@@ -130,10 +130,10 @@ private:
 
   // the actual hash table
   // by means of which the cache is accessed
-  vector<CacheBucket *> table_;
+  vector<CacheBucket*> table_;
 
-  SolverConfiguration &config_;
-  DataAndStatistics<TProb> &statistics_;
+  SolverConfiguration& config_;
+  DataAndStatistics<TProb>& statistics_;
 
   // unsigned long num_buckets_ = 0;
   unsigned long num_occupied_buckets_ = 0;

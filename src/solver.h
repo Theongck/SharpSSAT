@@ -66,14 +66,14 @@ public:
     delete trace_;
   }
 
-  bool solve(const string & file_name);
-  void generateStrategy(const string & file_name);
-  void generateExistStrategy(const string & file_name);
-  void generateUnivStrategy(const string & file_name);
-  void generateDNNF(const string & file_name);
-  void generateCertificate(const string & up, const string & low, const string & prob);
+  bool solve(const string& file_name);
+  void generateStrategy(const string& file_name);
+  void generateExistStrategy(const string& file_name);
+  void generateUnivStrategy(const string& file_name);
+  void generateDNNF(const string& file_name);
+  void generateCertificate(const string& up, const string& low, const string& prob);
 
-  SolverConfiguration &config() {
+  SolverConfiguration& config() {
     return config_;
   }
 
@@ -201,8 +201,8 @@ private:
 
   void printOnlineStats();
 
-  void print(vector<LiteralID> &vec);
-  void print(vector<unsigned> &vec);
+  void print(vector<LiteralID>& vec);
+  void print(vector<unsigned>& vec);
 
   void setState(StateName name) {
     state_.name = name;
@@ -253,7 +253,7 @@ private:
     trace_ = new Trace(n, zero, one); // n is the single source
   }
 
-  const LiteralID &TOS_decLit() {
+  const LiteralID& TOS_decLit() {
     assert(stack_.top().literal_stack_ofs() <  literal_stack_.size());
     return literal_stack_[stack_.top().literal_stack_ofs()];
   }
@@ -299,8 +299,8 @@ private:
   // void recordAllUIPCauses();
 
   void minimizeAndStoreUIPClause(LiteralID uipLit,
-      vector<LiteralID> & tmp_clause, uint8_t seen[]);
-  void storeUIPClause(LiteralID uipLit, vector<LiteralID> & tmp_clause);
+      vector<LiteralID>& tmp_clause, uint8_t seen[]);
+  void storeUIPClause(LiteralID uipLit, vector<LiteralID>& tmp_clause);
   int getAssertionLevel() const {
     return assertion_level_;
   }

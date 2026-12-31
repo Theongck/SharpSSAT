@@ -13,9 +13,9 @@ size_t Node::globalVisited_ = 0;
 
 typedef pair<size_t, vector<size_t>> WireInfo; // its wire and parents wire;
 
-bool Node::noDuplicateDescendants(Node *n)
+bool Node::noDuplicateDescendants(Node* n)
 {
-    vector<Node *> &d = descendants_[curBranch_];
+    vector<Node*>& d = descendants_[curBranch_];
     for (size_t i = 0; i < d.size(); ++i)
         if (n == d[i])
             return false;
@@ -24,7 +24,7 @@ bool Node::noDuplicateDescendants(Node *n)
 
 void Node::removeAllDescendants(bool branch)
 {
-    vector<Node *> &d = descendants_[branch];
+    vector<Node*>& d = descendants_[branch];
     for (size_t i = 0; i < d.size(); ++i)
     {
         assert(d[i]);
@@ -37,7 +37,7 @@ void Node::removeAllDescendants(bool branch)
         }
         edgeCnt_--;
     }
-    vector<Node *>().swap(d);
+    vector<Node*>().swap(d);
     assert(descendants_[branch].empty());
 }
 
@@ -190,7 +190,7 @@ void Node::printDescendants()
     setVisited();
 }
 
-void Trace::updateExist(size_t ev, size_t w, ofstream &out)
+void Trace::updateExist(size_t ev, size_t w, ofstream& out)
 {
     out << "\n.names"
         << " w" << w << " " << existName(ev);
@@ -206,7 +206,7 @@ void Trace::updateUniv(size_t uv, size_t w, ofstream& out)
     out << " " << univName(uv) << "\n00 0"; // u' = u v w
 }
 
-void Trace::updateIntermediate(size_t wire, vector<size_t> &par_wire, ofstream &out)
+void Trace::updateIntermediate(size_t wire, vector<size_t>& par_wire, ofstream& out)
 {
     // out << "\n# update intermetiate";
     out << "\n.names";
@@ -218,7 +218,7 @@ void Trace::updateIntermediate(size_t wire, vector<size_t> &par_wire, ofstream &
 }
 
 // new_wire = wire & (rv' or rv)
-size_t Trace::updateRandom(size_t rv, size_t wire, bool sign, ofstream &out)
+size_t Trace::updateRandom(size_t rv, size_t wire, bool sign, ofstream& out)
 {
     size_t new_wire = intermediateID + (sign ? 1 : 2);
     out << "\n.names";
@@ -245,7 +245,7 @@ size_t Trace::updateExistInput(size_t ev, size_t wire, bool sign, ofstream& out)
     return new_wire;
 }
 
-void Trace::writeStrategyToFile(ofstream &out)
+void Trace::writeStrategyToFile(ofstream& out)
 {
     // compact DAG, remove small branch of exist node
 
@@ -260,12 +260,12 @@ void Trace::writeStrategyToFile(ofstream &out)
 
     // topological order traversal and write strategy accordingly
     // use out.tellp() to get the size of current file
-    unordered_map<Node *, WireInfo> info_map;
-    queue<Node *> node_q;
+    unordered_map<Node*, WireInfo> info_map;
+    queue<Node*> node_q;
 
     assert(source_->getRefCnt() == 0);
-    vector<int> &ei = source_->existImp_[1];
-    vector<Node *> &d = source_->descendants_[1];
+    vector<int>& ei = source_->existImp_[1];
+    vector<Node*>& d = source_->descendants_[1];
     intermediateID++;
     out << "\n.names "
         << "w" << intermediateID << "\n1";
@@ -293,7 +293,7 @@ void Trace::writeStrategyToFile(ofstream &out)
 
     while (!node_q.empty())
     {
-        Node *n = node_q.front();
+        Node* n = node_q.front();
         node_q.pop();
         assert(n);
 
@@ -304,11 +304,11 @@ void Trace::writeStrategyToFile(ofstream &out)
         }
         if (n->type_ == EXIST)
         {
-            vector<Node *> &d = n->descendants_[n->b_]; // max branch descendants
-            vector<int> &ei = n->existImp_[n->b_];      // max branch implication
+            vector<Node*>& d = n->descendants_[n->b_]; // max branch descendants
+            vector<int>& ei = n->existImp_[n->b_];      // max branch implication
             WireInfo wi = info_map[n];
             size_t wire = wi.first;
-            vector<size_t> &par_wire = wi.second;
+            vector<size_t>& par_wire = wi.second;
 
             updateIntermediate(wire, par_wire, out);
 
@@ -341,7 +341,7 @@ void Trace::writeStrategyToFile(ofstream &out)
         {
             WireInfo wi = info_map[n];
             size_t wire = wi.first;
-            vector<size_t> &par_wire = wi.second;
+            vector<size_t>& par_wire = wi.second;
 
             updateIntermediate(wire, par_wire, out);
 
@@ -352,7 +352,7 @@ void Trace::writeStrategyToFile(ofstream &out)
             intermediateID += 2;
             for (size_t k = 0; k < 2; ++k)
             {
-                vector<int> &ei = n->existImp_[k];
+                vector<int>& ei = n->existImp_[k];
                 for (size_t i = 0; i < ei.size(); ++i)
                 {
                     assert(ei[i] != 0);
@@ -364,7 +364,7 @@ void Trace::writeStrategyToFile(ofstream &out)
             // update descendants
             for (size_t k = 0; k < 2; ++k)
             {
-                vector<Node *> &d = n->descendants_[k];
+                vector<Node*>& d = n->descendants_[k];
                 for (size_t i = 0; i < d.size(); ++i)
                 {
                     assert(d[i]);
@@ -383,7 +383,7 @@ void Trace::writeStrategyToFile(ofstream &out)
     }
 }
 
-void Trace::writeExistStrategyToFile(ofstream &out)
+void Trace::writeExistStrategyToFile(ofstream& out)
 {   
     Node::resetGlobalVisited();
     source_->resetPreconditionCnt();
@@ -396,12 +396,12 @@ void Trace::writeExistStrategyToFile(ofstream &out)
     // topological order traversal and write strategy accordingly
     // use out.tellp() to get the size of current file
     intermediateID = 0;
-    unordered_map<Node *, WireInfo> info_map;
-    queue<Node *> node_q;
+    unordered_map<Node*, WireInfo> info_map;
+    queue<Node*> node_q;
 
     assert(source_->getRefCnt() == 0);
-    vector<int> &ei = source_->existImp_[1];
-    vector<Node *> &d = source_->descendants_[1];
+    vector<int>& ei = source_->existImp_[1];
+    vector<Node*>& d = source_->descendants_[1];
     intermediateID++;
     out << "\n.names "
         << "w" << intermediateID << "\n1";
@@ -429,7 +429,7 @@ void Trace::writeExistStrategyToFile(ofstream &out)
 
     while (!node_q.empty())
     {
-        Node *n = node_q.front();
+        Node* n = node_q.front();
         node_q.pop();
         assert(n);
 
@@ -440,11 +440,11 @@ void Trace::writeExistStrategyToFile(ofstream &out)
         }
         if (n->type_ == EXIST)
         {
-            vector<Node *> &d = n->descendants_[n->b_]; // max branch descendants
-            vector<int> &ei = n->existImp_[n->b_];      // max branch implication
+            vector<Node*>& d = n->descendants_[n->b_]; // max branch descendants
+            vector<int>& ei = n->existImp_[n->b_];      // max branch implication
             WireInfo wi = info_map[n];
             size_t wire = wi.first;
-            vector<size_t> &par_wire = wi.second;
+            vector<size_t>& par_wire = wi.second;
 
             updateIntermediate(wire, par_wire, out);
 
@@ -477,7 +477,7 @@ void Trace::writeExistStrategyToFile(ofstream &out)
         {
             WireInfo wi = info_map[n];
             size_t wire = wi.first;
-            vector<size_t> &par_wire = wi.second;
+            vector<size_t>& par_wire = wi.second;
 
             updateIntermediate(wire, par_wire, out);
 
@@ -488,7 +488,7 @@ void Trace::writeExistStrategyToFile(ofstream &out)
             intermediateID += 2;
             for (size_t k = 0; k < 2; ++k)
             {
-                vector<int> &ei = n->existImp_[k];
+                vector<int>& ei = n->existImp_[k];
                 for (size_t i = 0; i < ei.size(); ++i)
                 {
                     assert(ei[i] != 0);
@@ -500,7 +500,7 @@ void Trace::writeExistStrategyToFile(ofstream &out)
             // update descendants
             for (size_t k = 0; k < 2; ++k)
             {
-                vector<Node *> &d = n->descendants_[k];
+                vector<Node*>& d = n->descendants_[k];
                 for (size_t i = 0; i < d.size(); ++i)
                 {
                     assert(d[i]);
@@ -520,7 +520,7 @@ void Trace::writeExistStrategyToFile(ofstream &out)
         {
             WireInfo wi = info_map[n];
             size_t wire = wi.first;
-            vector<size_t> &par_wire = wi.second;
+            vector<size_t>& par_wire = wi.second;
 
             updateIntermediate(wire, par_wire, out);
 
@@ -531,7 +531,7 @@ void Trace::writeExistStrategyToFile(ofstream &out)
             intermediateID += 2;
             for (size_t k = 0; k < 2; ++k)
             {
-                vector<int> &ei = n->existImp_[k];
+                vector<int>& ei = n->existImp_[k];
                 for(size_t i = 0; i < ei.size(); ++i)
                 {
                     assert(ei[i] != 0);
@@ -542,7 +542,7 @@ void Trace::writeExistStrategyToFile(ofstream &out)
 
             // update descendants
             for (size_t k = 0; k < 2; ++k){
-                vector<Node *> &d = n->descendants_[k];
+                vector<Node*>& d = n->descendants_[k];
                 for (size_t i = 0; i < d.size(); ++i)
                 {
                     assert(d[i]);
@@ -562,7 +562,7 @@ void Trace::writeExistStrategyToFile(ofstream &out)
     
 }
 
-void Trace::writeUnivStrategyToFile(ofstream &out)
+void Trace::writeUnivStrategyToFile(ofstream& out)
 {
     Node::resetGlobalVisited();
     source_->resetPreconditionCnt();
@@ -571,12 +571,12 @@ void Trace::writeUnivStrategyToFile(ofstream &out)
     // cout << "Start treversing trace" << endl;
     
     intermediateID = 0;
-    unordered_map<Node *, WireInfo> info_map;
-    queue<Node *> node_q;
+    unordered_map<Node*, WireInfo> info_map;
+    queue<Node*> node_q;
 
     assert(source_->getRefCnt() == 0);
-    vector<int> &ui = source_->univImp_[1];
-    vector<Node *> &d = source_->descendants_[1];
+    vector<int>& ui = source_->univImp_[1];
+    vector<Node*>& d = source_->descendants_[1];
     intermediateID++;
     out << "\n.names "
         << "w" << intermediateID << "\n1";
@@ -604,7 +604,7 @@ void Trace::writeUnivStrategyToFile(ofstream &out)
 
     while (!node_q.empty())
     {
-        Node *n = node_q.front();
+        Node* n = node_q.front();
         node_q.pop();
         assert(n);
 
@@ -615,11 +615,11 @@ void Trace::writeUnivStrategyToFile(ofstream &out)
         }
         if (n->type_ == UNIV)
         {
-            vector<Node *> &d = n->descendants_[n->b_]; // min branch descendants
-            vector<int> &ui = n->univImp_[n->b_];       // min branch implication
+            vector<Node*>& d = n->descendants_[n->b_]; // min branch descendants
+            vector<int>& ui = n->univImp_[n->b_];       // min branch implication
             WireInfo wi = info_map[n];
             size_t wire = wi.first;
-            vector<size_t> &par_wire = wi.second;
+            vector<size_t>& par_wire = wi.second;
 
             updateIntermediate(wire, par_wire, out);
 
@@ -652,7 +652,7 @@ void Trace::writeUnivStrategyToFile(ofstream &out)
         {
             WireInfo wi = info_map[n];
             size_t wire = wi.first;
-            vector<size_t> &par_wire = wi.second;
+            vector<size_t>& par_wire = wi.second;
 
             updateIntermediate(wire, par_wire, out);
 
@@ -663,7 +663,7 @@ void Trace::writeUnivStrategyToFile(ofstream &out)
             intermediateID += 2;
             for (size_t k = 0; k < 2; ++k)
             {
-                vector<int> &ui = n->univImp_[k];
+                vector<int>& ui = n->univImp_[k];
                 for (size_t i = 0; i < ui.size(); ++i)
                 {
                     assert(ui[i] != 0);
@@ -675,7 +675,7 @@ void Trace::writeUnivStrategyToFile(ofstream &out)
             // update descendants
             for (size_t k = 0; k < 2; ++k)
             {
-                vector<Node *> &d = n->descendants_[k];
+                vector<Node*>& d = n->descendants_[k];
                 for (size_t i = 0; i < d.size(); ++i)
                 {
                     assert(d[i]);
@@ -695,7 +695,7 @@ void Trace::writeUnivStrategyToFile(ofstream &out)
         {
             WireInfo wi = info_map[n];
             size_t wire = wi.first;
-            vector<size_t> &par_wire = wi.second;
+            vector<size_t>& par_wire = wi.second;
 
             updateIntermediate(wire, par_wire, out);
 
@@ -706,7 +706,7 @@ void Trace::writeUnivStrategyToFile(ofstream &out)
             intermediateID += 2;
             for (size_t k = 0; k < 2; ++k)
             {
-                vector<int> &ui = n->univImp_[k];
+                vector<int>& ui = n->univImp_[k];
                 for(size_t i = 0; i < ui.size(); ++i)
                 {
                     assert(ui[i] != 0);
@@ -717,7 +717,7 @@ void Trace::writeUnivStrategyToFile(ofstream &out)
 
             // update descendants
             for (size_t k = 0; k < 2; ++k){
-                vector<Node *> &d = n->descendants_[k];
+                vector<Node*>& d = n->descendants_[k];
                 for (size_t i = 0; i < d.size(); ++i)
                 {
                     assert(d[i]);
@@ -745,8 +745,8 @@ void Trace::writeCertificate(ofstream& out, bool isUp)
     Node::resetGlobalVisited();
 
     // print the constants
-    Node * zero = constants_[0];
-    Node * one  = constants_[1];
+    Node* zero = constants_[0];
+    Node* one  = constants_[1];
     zero->setDNNFId(++nNode_);
     one-> setDNNFId(++nNode_);
     assert(nNode_ == 2);
@@ -756,7 +756,7 @@ void Trace::writeCertificate(ofstream& out, bool isUp)
     writeCertificateRecur(out, source_, isUp);
 }
 
-void Trace::writeCertificateRecur(ofstream& out, Node *node, bool isUp)
+void Trace::writeCertificateRecur(ofstream& out, Node* node, bool isUp)
 {
     int curr_branch = 0;
     int child[2] = {-1, -1};
@@ -777,10 +777,10 @@ void Trace::writeCertificateRecur(ofstream& out, Node *node, bool isUp)
     out<<"o "<<node->getDNNFId()<<" 0\n";
     for (; curr_branch < 2; ++curr_branch)
     {
-        vector<int> &ei = node->existImp_[curr_branch];
-        vector<int> &ri = node->randomImp_[curr_branch];
-        vector<int> &pl = node->pureLits_[curr_branch];
-        vector<Node *> &d = node->descendants_[curr_branch];
+        vector<int>& ei = node->existImp_[curr_branch];
+        vector<int>& ri = node->randomImp_[curr_branch];
+        vector<int>& pl = node->pureLits_[curr_branch];
+        vector<Node*>& d = node->descendants_[curr_branch];
 
         if( node->hasEarlyReturn_ && curr_branch == node->prunedBranch_ )
             child[curr_branch] = (isUp ? constants_[1]->getDNNFId() : constants_[0]->getDNNFId() );
@@ -788,7 +788,7 @@ void Trace::writeCertificateRecur(ofstream& out, Node *node, bool isUp)
         {
             assert(d.size());
             // create used decision nodes
-            for (Node *dec : d)
+            for (Node* dec : d)
             {
                 if ( !dec->visited() )
                     writeCertificateRecur(out, dec, isUp);
@@ -804,7 +804,7 @@ void Trace::writeCertificateRecur(ofstream& out, Node *node, bool isUp)
 
                 nEdge_ += d.size();
 
-                for (Node *dec : d)
+                for (Node* dec : d)
                     out<< andID <<" "<< dec->getDNNFId() <<" 0\n";
             }
             else   // Single decision node
@@ -824,7 +824,7 @@ void Trace::writeCertificateRecur(ofstream& out, Node *node, bool isUp)
 }
 
 // Save Trace as dec-DNNF
-void Trace::writeDNNF(ofstream &out)
+void Trace::writeDNNF(ofstream& out)
 {
     // Use stringstream to buffer the content and add header at the end
     unsigned nVar = existID.size() - 1;
@@ -850,7 +850,7 @@ void Trace::writeDNNF(ofstream &out)
     out << ss.rdbuf();
 }
 
-void Trace::writeDNNFRecur(Node *n)
+void Trace::writeDNNFRecur(Node* n)
 {
     int curr_branch = 0;
     int child[2] = {-1, -1};
@@ -869,9 +869,9 @@ void Trace::writeDNNFRecur(Node *n)
     }
     for (; curr_branch < 2; ++curr_branch)
     {
-        vector<int> &ei = n->existImp_[curr_branch];
-        vector<int> &ri = n->randomImp_[curr_branch];
-        vector<Node *> &d = n->descendants_[curr_branch];
+        vector<int>& ei = n->existImp_[curr_branch];
+        vector<int>& ri = n->randomImp_[curr_branch];
+        vector<Node*>& d = n->descendants_[curr_branch];
 
         // create leaf node for literals
         for (int l : ei)
@@ -897,7 +897,7 @@ void Trace::writeDNNFRecur(Node *n)
             }
         }
         // create used decision nodes
-        for (Node *dec : d)
+        for (Node* dec : d)
         {
             if (dec->DNNFId == -1)
             {
@@ -937,7 +937,7 @@ void Trace::writeDNNFRecur(Node *n)
                     ss << ' ';
                 }
             }
-            for (Node *dec : d)
+            for (Node* dec : d)
             {
                 ss << dec->DNNFId;
                 ++cnt;
@@ -971,7 +971,7 @@ void Trace::writeDNNFRecur(Node *n)
     }
 }
 
-void Trace::cleanMinBranch(Node *n)
+void Trace::cleanMinBranch(Node* n)
 {
     Node::resetGlobalVisited();
     n->removeSmallBranch();

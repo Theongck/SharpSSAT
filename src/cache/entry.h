@@ -68,7 +68,7 @@ public:
   //     PackedComponent(comp, model_count, time) {
   // }
 
-  CachedComponent(const Component &comp) :
+  CachedComponent(const Component& comp) :
       PackedComponent<TProb>(comp) {
   }
   unsigned long SizeInBytes() const {

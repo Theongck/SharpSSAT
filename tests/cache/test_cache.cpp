@@ -73,7 +73,7 @@ struct Fixture {
     assert(id == 1);
   }
 
-  CacheEntryID child(const Component &c, CacheEntryID parent = 1) {
+  CacheEntryID child(const Component& c, CacheEntryID parent = 1) {
     CacheEntryID pending = 0;
     mpz_class count;
     bool hit = cache.probeCount(c, parent, pending, count);
@@ -81,7 +81,7 @@ struct Fixture {
     return pending;
   }
 
-  bool count(const Component &c, mpz_class &value) {
+  bool count(const Component& c, mpz_class& value) {
     CacheEntryID pending = 1;
     bool hit = cache.probeCount(c, 1, pending, value);
     assert(hit == (pending == 0));
@@ -114,10 +114,10 @@ static void analyzerStack(bool enabled) {
   assert(stats.num_cached_components_ == 1);
   analyzer.recordRemainingCompsFor(level);
   assert(analyzer.component_stack_size() == 4);
-  auto &small = analyzer.currentRemainingComponentOf(level);
+  auto& small = analyzer.currentRemainingComponentOf(level);
   assert(small.num_variables() == 2 && small.id() == (enabled ? 2 : 0));
   level.nextUnprocessedComponent();
-  auto &large = analyzer.currentRemainingComponentOf(level);
+  auto& large = analyzer.currentRemainingComponentOf(level);
   assert(large.num_variables() == 3 && large.id() == (enabled ? 3 : 0));
 
   if (enabled) {
@@ -164,7 +164,7 @@ static void probabilityLifetime() {
   auto c = component({4, 5}, {});
   CacheEntryID id = 0, pending = 0;
   TProb value = 1;
-  Node *node = &trace;
+  Node* node = &trace;
   assert(!f.cache.probeProb(c, 1, id, value, node));
   assert(id && !node);
   assert(!f.cache.probeProb(c, 1, pending, value, node));

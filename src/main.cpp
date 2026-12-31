@@ -27,7 +27,7 @@ template <typename T_Prob>
 int run_solver(SolverConfiguration& config, const string& input_file);
 
 
-int main(int argc, char *argv[]) {
+int main(int argc, char* argv[]) {
   if (argc <= 1) {
     cout << "usage: SharpSSAT [options] SDIMACS_File" << endl;
     cout << "options: " << endl;

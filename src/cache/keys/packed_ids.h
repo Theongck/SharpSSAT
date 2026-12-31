@@ -16,7 +16,7 @@
 template <class T>
  class BitStuffer {
  public:
-  BitStuffer(T *data):data_start_(data),p(data){
+  BitStuffer(T* data):data_start_(data),p(data){
     *p = 0;
   }
 
@@ -47,8 +47,8 @@ template <class T>
   }
 
  private:
-  T *data_start_ = nullptr;
-  T *p = nullptr;
+  T* data_start_ = nullptr;
+  T* p = nullptr;
   // in the current block
   // the bit postion just after the last bit written
   unsigned end_of_bits_ = 0;
@@ -126,7 +126,7 @@ public:
     return creation_time_;
   }
 
-  const mpz_class &model_count() const {
+  const mpz_class& model_count() const {
     return model_count_;
   }
 
@@ -151,7 +151,7 @@ public:
     creation_time_ = time;
   }
 
-  void set_model_count(const mpz_class &rn, unsigned time) {
+  void set_model_count(const mpz_class& rn, unsigned time) {
     model_count_ = rn;
     length_solution_period_and_flags_ = (time - creation_time_) | (length_solution_period_and_flags_ & 1);
   }
@@ -242,7 +242,7 @@ public:
   DifferencePackedComponent() {
   }
 
-  DifferencePackedComponent(const Component &rComp) {
+  DifferencePackedComponent(const Component& rComp) {
 
     unsigned max_var_diff = 0;
     unsigned hashkey_vars = *rComp.varsBegin();
@@ -349,7 +349,7 @@ public:
 //                   +(ms & mask) + ((ms & 15)?16:0);
 //     }
 
-  bool equals(const DifferencePackedComponent &comp) const {
+  bool equals(const DifferencePackedComponent& comp) const {
     if(this->hashkey_ != comp.hashkey())
       return false;
     unsigned* p = this->data_;

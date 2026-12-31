@@ -36,7 +36,7 @@ public:
     return var_frequency_scores_[v];
   }
 
-  void cacheModelCountOf(unsigned stack_comp_id, const mpz_class &value) {
+  void cacheModelCountOf(unsigned stack_comp_id, const mpz_class& value) {
     if (config_.perform_component_caching)
       cache_.publishCount(component_stack_[stack_comp_id]->id(), value);
   }
@@ -47,7 +47,7 @@ public:
     }
   }
 
-  Component & superComponentOf(StackLevel<TProb>& lev) {
+  Component& superComponentOf(StackLevel<TProb>& lev) {
     assert(component_stack_.size() > lev.super_component());
     return *component_stack_[lev.super_component()];
   }
@@ -101,10 +101,10 @@ public:
     return false;
   }
 
-  bool recordRemainingCompsFor(StackLevel<TProb> &top);
+  bool recordRemainingCompsFor(StackLevel<TProb>& top);
 
-  ComponentAnalyzer(SolverConfiguration &config, DataAndStatistics<TProb> &statistics,
-      LiteralIndexedVector<TriValue> & lit_values) :
+  ComponentAnalyzer(SolverConfiguration& config, DataAndStatistics<TProb>& statistics,
+      LiteralIndexedVector<TriValue>& lit_values) :
       config_(config), statistics_(statistics), cache_(config, statistics), literal_values_(
           lit_values) {
   }
@@ -119,8 +119,8 @@ public:
     delete[] neg_var_seen_;
   }
 
-  void initialize(LiteralIndexedVector<Literal> & literals,
-      vector<LiteralID> &lit_pool, vector<QType>& var_type );
+  void initialize(LiteralIndexedVector<Literal>& literals,
+      vector<LiteralID>& lit_pool, vector<QType>& var_type );
 
   unsigned long recomputeCacheBytes() {
     return cache_.recompute_bytes_memory_usage();
@@ -134,10 +134,10 @@ public:
 
 private:
 
-  SolverConfiguration &config_;
-  DataAndStatistics<TProb> &statistics_;
+  SolverConfiguration& config_;
+  DataAndStatistics<TProb>& statistics_;
 
-  vector<Component *> component_stack_;
+  vector<Component*> component_stack_;
   ComponentCache<TProb> cache_;
 
   // the id of the last clause
@@ -170,12 +170,12 @@ private:
 
 
   vector<unsigned> variable_link_list_offsets_;
-  LiteralIndexedVector<TriValue> & literal_values_;
+  LiteralIndexedVector<TriValue>& literal_values_;
 
   vector<unsigned> var_frequency_scores_;
 
-  CA_SearchState *clauses_seen_ = nullptr;
-  CA_SearchState *variables_seen_ = nullptr;
+  CA_SearchState* clauses_seen_ = nullptr;
+  CA_SearchState* variables_seen_ = nullptr;
 
   //NOTE ssat
   unsigned* pos_var_seen_ = nullptr;
@@ -198,17 +198,17 @@ private:
   }
 
   unsigned getClauseID(ClauseOfs cl_ofs) {
-    return reinterpret_cast<CAClauseHeader *>(&literal_pool_[cl_ofs
+    return reinterpret_cast<CAClauseHeader*>(&literal_pool_[cl_ofs
         - CAClauseHeader::overheadInLits()])->clause_id;
   }
 
-  CAClauseHeader &getHeaderOf(ClauseOfs cl_ofs) {
-    return *reinterpret_cast<CAClauseHeader *>(&literal_pool_[cl_ofs
+  CAClauseHeader& getHeaderOf(ClauseOfs cl_ofs) {
+    return *reinterpret_cast<CAClauseHeader*>(&literal_pool_[cl_ofs
         - CAClauseHeader::overheadInLits()]);
   }
 
   // NOTE
-  int *beginOfLinkList(VariableIndex v) {
+  int* beginOfLinkList(VariableIndex v) {
     return &unified_variable_links_lists_pool_[variable_link_list_offsets_[v]];
   }
 

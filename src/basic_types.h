@@ -202,7 +202,7 @@ public:
     num_trace_nodes_ = n;
   }
 
-  void set_final_solution_count(const mpz_class &count) {
+  void set_final_solution_count(const mpz_class& count) {
     // set final_solution_count_ = count * 2^(num_variables_ - num_used_variables_)
     mpz_mul_2exp(final_solution_count_.get_mpz_t (),count.get_mpz_t (), num_variables_ - num_used_variables_);
   }
@@ -211,7 +211,7 @@ public:
     final_solution_prob_ = p;
   }
 
-  const mpz_class &final_solution_count() const {
+  const mpz_class& final_solution_count() const {
     return final_solution_count_;
   }
 
@@ -219,14 +219,14 @@ public:
     return final_solution_prob_;
   }
 
-  void incorporateConflictClauseData(const vector<LiteralID> &clause) {
+  void incorporateConflictClauseData(const vector<LiteralID>& clause) {
     if (clause.size() == 1)
       num_unit_clauses_++;
     else if (clause.size() == 2)
       num_binary_conflict_clauses_++;
     num_long_conflict_clauses_++;
   }
-  void incorporateClauseData(const vector<LiteralID> &clause) {
+  void incorporateClauseData(const vector<LiteralID>& clause) {
     if (clause.size() == 1)
       num_unit_clauses_++;
     else if (clause.size() == 2)
@@ -236,7 +236,7 @@ public:
   }
 
   void print_final_solution_count();
-  void writeToFile(const string & file_name);
+  void writeToFile(const string& file_name);
 
   void printShort();
 

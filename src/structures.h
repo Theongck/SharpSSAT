@@ -60,11 +60,11 @@ public:
     return (bool) (value_ & 0x01);
   }
 
-  bool operator!=(const LiteralID &rL2) const {
+  bool operator!=(const LiteralID& rL2) const {
     return value_ != rL2.value_;
   }
 
-  bool operator==(const LiteralID &rL2) const {
+  bool operator==(const LiteralID& rL2) const {
     return value_ == rL2.value_;
   }
 

@@ -123,7 +123,7 @@ void Instance<TProb>::compactClauses() {
   for (auto ofs : clause_ofs)
     cleanClause(ofs);
 
-  for (auto &l : literals_)
+  for (auto& l : literals_)
     l.resetWatchList();
 
   occurrence_lists_.clear();
@@ -153,7 +153,7 @@ void Instance<TProb>::compactClauses() {
 
   vector<LiteralID> tmp_bin;
   unsigned bin_links = 0;
-  for (auto &l : literals_) {
+  for (auto& l : literals_) {
     tmp_bin.clear();
     for (auto it = l.binary_links_.begin(); *it != SENTINEL_LIT; it++)
       if (isActive(*it))
@@ -315,7 +315,7 @@ bool Instance<TProb>::markClauseDeleted(ClauseOfs cl_ofs){
 }
 
 template <typename TProb>
-bool Instance<TProb>::createfromFile(const string &file_name) {
+bool Instance<TProb>::createfromFile(const string& file_name) {
   unsigned int nVars, nCls;
   int lit, var;
   TProb prob;

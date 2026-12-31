@@ -13,8 +13,8 @@
 #include <stdlib.h> 
 
 template <typename TProb>
-void ComponentAnalyzer<TProb>::initialize(LiteralIndexedVector<Literal> & literals,
-		vector<LiteralID> &lit_pool, vector<QType>& var_type) {
+void ComponentAnalyzer<TProb>::initialize(LiteralIndexedVector<Literal>& literals,
+		vector<LiteralID>& lit_pool, vector<QType>& var_type) {
 
 	max_variable_id_ = literals.end_lit().var() - 1;
 	var2Q_ = var_type;
@@ -115,8 +115,8 @@ void ComponentAnalyzer<TProb>::initialize(LiteralIndexedVector<Literal> & litera
 }
 
 template <typename TProb>
-bool ComponentAnalyzer<TProb>::recordRemainingCompsFor(StackLevel<TProb> &top) {
-	Component & super_comp = superComponentOf(top);
+bool ComponentAnalyzer<TProb>::recordRemainingCompsFor(StackLevel<TProb>& top) {
+	Component& super_comp = superComponentOf(top);
 	// FIXME SSAT
 	static mpz_class tmp_model_count;
 	static TProb tmp_sat_prob;
@@ -184,11 +184,11 @@ bool ComponentAnalyzer<TProb>::recordRemainingCompsFor(StackLevel<TProb> &top) {
 				// END store variables in resComp
 				/////////////////////////////////////////////////
 				if (config_.perform_component_caching) {
-					Component &comp = *component_stack_.back();
+					Component& comp = *component_stack_.back();
 					CacheEntryID pending;
 					bool hit;
 					if (config_.ssat_solving) {
-						Node *node;
+						Node* node;
 						hit = cache_.probeProb(comp, super_comp.id(), pending, tmp_sat_prob, node);
 						if (hit) {
 							top.includeSatProb(tmp_sat_prob);
@@ -250,7 +250,7 @@ void ComponentAnalyzer<TProb>::recordComponentOf(const VariableIndex var, StackL
 		// cout << "record reachability for " << *vt << endl;
 		assert(isActive(*vt));
 		// NOTE
-		int *pvar = beginOfLinkList(*vt);
+		int* pvar = beginOfLinkList(*vt);
 
 		// traverse positive and negatives occurence of *vt
 		for(int i=0; i<2; ++i){
@@ -398,18 +398,18 @@ void ComponentAnalyzer<TProb>::initializeComponentStack() {
 	assert(component_stack_.size() == 2);
 	component_stack_.back()->createAsDummyComponent(max_variable_id_,
 			max_clause_id_, literal_values_);
-	Component &root = *component_stack_.back();
+	Component& root = *component_stack_.back();
 	root.set_id(cache_.createRoot(root));
 }
 
 template <typename TProb>
-void ComponentAnalyzer<TProb>::removeAllCachePollutionsOf(StackLevel<TProb> &top) {
+void ComponentAnalyzer<TProb>::removeAllCachePollutionsOf(StackLevel<TProb>& top) {
 	if (!config_.perform_component_caching)
 		return;
 	assert(top.remaining_components_ofs() <= component_stack_.size());
 	assert(top.super_component() != 0);
 	for (unsigned u = top.remaining_components_ofs(); u < component_stack_.size(); u++) {
-		Component &comp = *component_stack_[u];
+		Component& comp = *component_stack_[u];
 		cache_.invalidateSubtree(comp.id());
 		// The slot may be reused before this component is popped.
 		comp.set_id(0);

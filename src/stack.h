@@ -123,7 +123,7 @@ public:
     return literal_stack_ofs_;
   }
 
-  void includeSolution(const mpz_class &solutions) {
+  void includeSolution(const mpz_class& solutions) {
     if (branch_found_unsat_[active_branch_]) {
       assert(branch_model_count_[active_branch_] == 0);
       return;
@@ -258,7 +258,7 @@ public:
   }
   //end for implicit BCP
 
-  StackLevel<TProb> &top() {
+  StackLevel<TProb>& top() {
     assert(this->size() > 0);
     return this->back();
   }

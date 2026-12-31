@@ -31,7 +31,7 @@ protected:
     literal_values_[lit.neg()] = X_TRI;
   }
 
-  Antecedent & getAntecedent(LiteralID lit) {
+  Antecedent& getAntecedent(LiteralID lit) {
     return variables_[lit.var()].ante;
   }
 
@@ -107,7 +107,7 @@ protected:
     return variables_.size() - 1;
   }
 
-  bool createfromFile(const string &file_name);
+  bool createfromFile(const string& file_name);
 
 
   DataAndStatistics<TProb> statistics_;
@@ -184,12 +184,12 @@ protected:
     return true;
   }
 
-  inline ClauseIndex addClause(vector<LiteralID> &literals);
+  inline ClauseIndex addClause(vector<LiteralID>& literals);
 
   // adds a UIP Conflict Clause
   // and returns it as an Antecedent to the first
   // literal stored in literals
-  inline Antecedent addUIPConflictClause(vector<LiteralID> &literals);
+  inline Antecedent addUIPConflictClause(vector<LiteralID>& literals);
 
   inline bool addBinaryClause(LiteralID litA, LiteralID litB);
 
@@ -197,15 +197,15 @@ protected:
   // BEGIN access to variables, literals, clauses
   /////////////////////////////////////////////////////////
 
-  inline Variable &var(const LiteralID lit) {
+  inline Variable& var(const LiteralID lit) {
     return variables_[lit.var()];
   }
 
-  Literal & literal(LiteralID lit) {
+  Literal& literal(LiteralID lit) {
     return literals_[lit];
   }
 
-  inline bool isSatisfied(const LiteralID &lit) const {
+  inline bool isSatisfied(const LiteralID& lit) const {
     return literal_values_[lit] == T_TRI;
   }
 
@@ -228,8 +228,8 @@ protected:
      return literal_pool_.begin() + original_lit_pool_size_;
    }
 
-  ClauseHeader &getHeaderOf(ClauseOfs cl_ofs) {
-    return *reinterpret_cast<ClauseHeader *>(&literal_pool_[cl_ofs
+  ClauseHeader& getHeaderOf(ClauseOfs cl_ofs) {
+    return *reinterpret_cast<ClauseHeader*>(&literal_pool_[cl_ofs
         - ClauseHeader::overheadInLits()]);
   }
 
@@ -243,7 +243,7 @@ protected:
 
 
 template <typename TProb>
-ClauseIndex Instance<TProb>::addClause(vector<LiteralID> &literals) {
+ClauseIndex Instance<TProb>::addClause(vector<LiteralID>& literals) {
   // FIXME enable for model counting
   if (literals.size() == 1) {
     //TODO Deal properly with the situation that opposing unit clauses are learned
@@ -272,7 +272,7 @@ ClauseIndex Instance<TProb>::addClause(vector<LiteralID> &literals) {
 }
 
 template <typename TProb>
-Antecedent Instance<TProb>::addUIPConflictClause(vector<LiteralID> &literals) {
+Antecedent Instance<TProb>::addUIPConflictClause(vector<LiteralID>& literals) {
     Antecedent ante(NOT_A_CLAUSE);
     statistics_.num_clauses_learned_++;
     ClauseOfs cl_ofs = addClause(literals);
