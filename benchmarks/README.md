@@ -10,6 +10,8 @@ Run `make -s test` before benchmarking. It exercises the cache, model counting, 
 
 Use a Linux host with [BenchExec and delegated cgroups](https://github.com/sosy-lab/benchexec/blob/main/doc/INSTALL.md#setting-up-cgroups). The workflow was tested with BenchExec 3.38 and Python 3.10. For Git builds, install Git, tar, Make, a C++20-capable g++ and the GMP development libraries. Keep the machine idle and use the same CPU allocation and compiler for comparisons. Choose CPU IDs from `lscpu -e=CPU,CORE,SOCKET` on the server. Avoid sharing a physical core between tasks.
 
+The runner passes `--no-hyperthreading` to BenchExec so you can select a single logical CPU even when its sibling is outside the job's allocation. For example, if CPUs 0 and 24 share a physical core and only CPU 24 is available, use `--cores 24`. Choose one allowed CPU per physical core for parallel runs and keep `--jobs` within that count. Other users can still run on sibling CPUs, so reserve whole physical cores for timing comparisons when possible.
+
 Start with a short end-to-end check. Use a fresh directory for each run, on storage visible to BenchExec containers. The example uses ignored directories inside the checkout.
 
 ```bash

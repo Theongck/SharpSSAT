@@ -50,6 +50,13 @@ class BenchmarkTests(unittest.TestCase):
     def test_record(self):
         def execute(command, **kwargs):
             self.assertEqual(command[0], "benchexec")
+            self.assertIn("--results-per-rundefinition", command)
+            self.assertEqual(command[command.index("--rundefinition") + 1], "exact")
+            self.assertEqual(command[command.index("--tasks") + 1], "smoke")
+            self.assertIn("--no-hyperthreading", command)
+            self.assertEqual(command[command.index("--allowedCores") + 1], "24")
+            self.assertEqual(kwargs["cwd"], record.HERE)
+            self.assertNotIn("--no-container", command)
             folder = Path(command[command.index("--outputpath") + 1])
             root = ET.fromstring("""
                 <result tool="SharpSSAT" starttime="2026-01-01" options="-s -u -mp"
@@ -66,7 +73,7 @@ class BenchmarkTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             args = SimpleNamespace(binary=Path(__file__), output=Path(tmp) / "saved",
                                    suite="smoke", config="exact", repeat=2, jobs=1,
-                                   cores=None, seconds=None)
+                                   cores="24", seconds=None)
             with patch.object(record.subprocess, "run", execute), redirect_stdout(io.StringIO()):
                 record.record(args)
                 with self.assertRaises(FileExistsError):

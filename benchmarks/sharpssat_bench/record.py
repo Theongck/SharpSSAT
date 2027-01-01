@@ -117,6 +117,8 @@ def record(args):
             command = [
                 "benchexec", str(DEFINITION), "--tool-directory", tmp,
                 "--outputpath", str(folder), "--results-per-rundefinition",
+                # A job's CPU allocation may include only one thread of a physical core.
+                "--no-hyperthreading",
                 "--rundefinition", args.config, "--tasks", args.suite,
                 "--numOfThreads", str(args.jobs), "--name", f"{destination.name}-{index}",
             ]
